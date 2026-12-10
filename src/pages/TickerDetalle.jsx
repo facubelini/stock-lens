@@ -25,6 +25,7 @@ import { colorScore } from '../components/WarrenScoreVisual'
 import { panelesDelTicker } from '../lib/senales'
 import { TablaSkeleton, MensajeError, Vacio } from '../components/Estados'
 import SuperScreenerCard from '../components/ticker/SuperScreenerCard'
+import NotaTicker from '../components/ticker/NotaTicker'
 import { RATIOS, DIST_MEDIAS, N_PEERS, esETF, esFuturo, urlTradingView, urlOpenMarket, DesgloseScore, SeccionDividendos, NoticiasTicker, CardVerdict, FranjaHistorial, Rango52Semanas, PrecioCedear, TarjetaWarren, TambienDestaca, btnExterno } from '../components/ticker/partes'
 
 export default function TickerDetalle() {
@@ -299,6 +300,9 @@ export default function TickerDetalle() {
             >
               TradingView ↗
             </a>
+            <Link to={`/comparar?t=${encodeURIComponent(ticker)}`} className={btnExterno}>
+              ⚖ Comparar
+            </Link>
             {urlOpenMarket(ticker) && (
               <a
                 href={urlOpenMarket(ticker)}
@@ -385,6 +389,8 @@ export default function TickerDetalle() {
       </div>
 
       {fila && <SuperScreenerCard ticker={ticker} />}
+
+      <NotaTicker ticker={ticker} />
 
       <TambienDestaca items={fila ? destacados : []} />
 

@@ -1,4 +1,9 @@
+import { useState } from 'react'
 import { useJson } from '../../lib/useJson'
+import { useVistasSuper, FILTROS_VACIOS } from '../../lib/vistasSuper'
+import { selectCls, inputCls } from '../../lib/estilos'
+import Backtest from '../Backtest'
+import { TablaEvidenciaMultiple } from '../BadgeEvidencia'
 import { FUENTES, CORTES_SUPER, pesosEfectivos } from '../../lib/superScreener'
 import { usePrefsSuper } from '../../lib/pesosSuper'
 import ComoSeCalcula, { Formula } from '../ComoSeCalcula'
@@ -215,5 +220,91 @@ export function CeldaTendencia({ t }) {
       </b>
       {t.diasEnCompra > 0 && <span className="ml-1 text-[10px] text-terminal-dim">{t.diasEnCompra}d</span>}
     </span>
+  )
+}
+
+// Evidencia histórica (5 años) de las fuentes que se pueden backtestear con
+// precios pasados. Son backtests mensuales que ya existen en el sitio; acá se
+// juntan para ver si cada fuente le gana al "cualquier día".
+export function PanelEvidencia() {
+  return (
+    <div className="mt-6">
+      <h2 className="mb-1 text-sm font-semibold text-terminal-text">📚 Evidencia histórica de cada fuente (5 años)</h2>
+      <p className="text-[11px] leading-relaxed text-terminal-dim">
+        El puntaje completo todavía no se puede backtestear hacia atrás (ver más abajo), pero tres de sus fuentes sí. Mirá
+        siempre contra la fila <b>"Cualquier día"</b>: si un grupo no la supera claramente, esa fuente no está aportando ventaja.
+        Tené en cuenta el sesgo de supervivencia que avisa cada tabla.
+      </p>
+      <Backtest tipo="screener" />
+      <Backtest tipo="score" />
+      <div className="mt-6">
+        <TablaEvidenciaMultiple ruta={['warren_bucket']} etiquetas={['<40', '40-60', '60-70', '70-80', '≥80']} horizonte={20} titulo="Warren Score" />
+      </div>
+    </div>
+  )
+}
+
+// Vistas guardadas: nombre + filtros de la tabla.
+export function BarraVistas({ filtros, aplicar }) {
+  const { vistas, guardar, borrar } = useVistasSuper()
+  const [nombre, setNombre] = useState('')
+  const [elegida, setElegida] = useState('')
+  const hayFiltros = Boolean(filtros.busqueda || filtros.minAFavor || filtros.etiqueta || filtros.soloFavoritos)
+
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+      <select
+        value={elegida}
+        aria-label="Vistas guardadas"
+        onChange={(e) => {
+          const v = vistas.find((x) => x.nombre === e.target.value)
+          setElegida(e.target.value)
+          aplicar(v ? v.filtros : FILTROS_VACIOS)
+        }}
+        className={selectCls}
+      >
+        <option value="">📑 Vistas guardadas{vistas.length ? ` (${vistas.length})` : ''}</option>
+        {vistas.map((v) => (
+          <option key={v.id} value={v.nombre}>
+            {v.nombre}
+          </option>
+        ))}
+      </select>
+      {elegida && (
+        <button
+          type="button"
+          onClick={() => {
+            borrar(elegida)
+            setElegida('')
+          }}
+          className="rounded border border-terminal-border px-2 py-1 text-terminal-dim hover:border-terminal-down hover:text-terminal-down"
+          title="Borrar la vista elegida"
+        >
+          🗑 Borrar
+        </button>
+      )}
+      <form
+        className="flex items-center gap-1"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!nombre.trim()) return
+          guardar(nombre, filtros)
+          setElegida(nombre.trim().slice(0, 40))
+          setNombre('')
+        }}
+      >
+        <input
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+          placeholder={hayFiltros ? 'Nombre para guardar estos filtros' : 'Aplicá filtros y dales un nombre'}
+          aria-label="Nombre de la vista"
+          maxLength={40}
+          className={`${inputCls} w-60`}
+        />
+        <button type="submit" disabled={!nombre.trim()} className="rounded border border-terminal-border px-2 py-1 text-terminal-dim hover:text-terminal-text disabled:opacity-40">
+          💾 Guardar vista
+        </button>
+      </form>
+    </div>
   )
 }

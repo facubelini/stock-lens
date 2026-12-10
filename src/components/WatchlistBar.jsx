@@ -4,6 +4,8 @@ import { useClasificacion } from '../lib/clasificacion'
 import { parsearExcelTickers, descargarTickersXlsx } from '../lib/excel'
 import { getPat, setPat, patRecordado, agregarTickerRemoto } from '../lib/githubApi'
 import { exportarConfig, parsearConfig } from '../lib/configBackup'
+import { useNotas } from '../lib/notas'
+import { useVistasSuper } from '../lib/vistasSuper'
 import { inputModalCls } from '../lib/estilos'
 import Modal from './Modal'
 
@@ -129,6 +131,8 @@ function ModalConfigPat({ onClose }) {
 export default function WatchlistBar() {
   const { watchlist, setWatchlist, limpiar, agregar } = useWatchlist()
   const { overrides, setOverride } = useClasificacion()
+  const { notas, reemplazarTodas: restaurarNotas } = useNotas()
+  const { vistas, reemplazarTodas: restaurarVistas } = useVistasSuper()
   const inputRef = useRef(null)
   const inputBackupRef = useRef(null)
   const [error, setError] = useState(null)
@@ -200,9 +204,11 @@ export default function WatchlistBar() {
     if (!file) return
     try {
       const texto = await file.text()
-      const { watchlist: wl, clasificacion } = parsearConfig(texto)
+      const { watchlist: wl, clasificacion, notas: nt, vistas: vs } = parsearConfig(texto)
       if (wl) setWatchlist(wl)
       for (const [tk, campos] of Object.entries(clasificacion)) setOverride(tk, campos)
+      if (Object.keys(nt).length) restaurarNotas(nt)
+      if (vs.length) restaurarVistas(vs)
       setEstadoBackup({
         tipo: 'ok',
         texto: `Restaurado${wl ? `: ${wl.length} tickers en tu lista` : ''}${
@@ -278,8 +284,8 @@ export default function WatchlistBar() {
               <button
                 type="button"
                 className={itemMenu}
-                onClick={() => { setMenuAbierto(false); exportarConfig(watchlist, overrides) }}
-                title="Descarga tu lista + clasificaciones manuales en un JSON (sin el token, no incluye credenciales)"
+                onClick={() => { setMenuAbierto(false); exportarConfig(watchlist, overrides, { notas, vistas }) }}
+                title="Descarga tu lista, clasificaciones, notas y vistas guardadas en un JSON (sin el token, no incluye credenciales)"
               >
                 ⬇ Backup config
               </button>

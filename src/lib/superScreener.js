@@ -103,8 +103,9 @@ export function votoSenales(ticker, ctx) {
   if (hay(e.diario?.rebote, 10) || hay(e.diario?.cruce, 10)) gat.push('EMA200 d')
   if (hay(e.semanal?.rebote, 4) || hay(e.semanal?.cruce, 4)) gat.push('EMA200 s')
   if ((ctx.senales.rsi_semanal?.alcista ?? []).some((r) => r.ticker === ticker)) gat.push('RSI sem.')
-  // Ninguna señal alcista no es "en contra": simplemente no hay gatillo hoy.
-  if (!gat.length) return { voto: 0, detalle: 'sin gatillo hoy' }
+  // Sin gatillo hoy esta fuente NO opina (antes votaba 0 y diluía el puntaje):
+  // que un ticker no tenga una señal puntual no es un voto en contra.
+  if (!gat.length) return null
   return { voto: Math.min(1, 0.5 + 0.25 * (gat.length - 1) + (gat.length === 1 ? 0 : 0.25)), detalle: gat.join(' + ') }
 }
 

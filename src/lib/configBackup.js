@@ -1,15 +1,18 @@
-// Backup/restore de la configuración que vive en localStorage (watchlist +
-// clasificación manual). A propósito NO incluye el GitHub token: es una
+// Backup/restore de la configuración que vive en localStorage (watchlist,
+// clasificación manual, notas por ticker y vistas guardadas del Super Screener). A propósito NO incluye el GitHub token: es una
 // credencial con permiso de escritura sobre el repo, no algo para meter en un
 // archivo que se descarga y puede terminar guardado o compartido.
 const VERSION_ACTUAL = 1
 
-export function exportarConfig(watchlist, overrides) {
+// extra: { notas, vistas } — campos opcionales (los backups viejos no los traen).
+export function exportarConfig(watchlist, overrides, extra = {}) {
   const payload = {
     version: VERSION_ACTUAL,
     exportado: new Date().toISOString(),
     watchlist: watchlist ?? null,
     clasificacion: overrides ?? {},
+    notas: extra.notas ?? {},
+    vistas: extra.vistas ?? [],
   }
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
@@ -72,5 +75,8 @@ export function parsearConfig(texto) {
     }
   }
 
-  return { watchlist, clasificacion }
+  const notas = data.notas && typeof data.notas === 'object' && !Array.isArray(data.notas) ? data.notas : {}
+  const vistas = Array.isArray(data.vistas) ? data.vistas : []
+
+  return { watchlist, clasificacion, notas, vistas }
 }

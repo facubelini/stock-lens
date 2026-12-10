@@ -27,6 +27,7 @@ const Macro = lazy(() => import('./pages/Macro'))
 const Rotacion = lazy(() => import('./pages/Rotacion'))
 const Herramientas = lazy(() => import('./pages/Herramientas'))
 const SuperScreener = lazy(() => import('./pages/SuperScreener'))
+const Comparar = lazy(() => import('./pages/Comparar'))
 const Screeners = lazy(() => import('./pages/Screeners'))
 const PrePostMarket = lazy(() => import('./pages/PrePostMarket'))
 const Scanner = lazy(() => import('./pages/Scanner'))
@@ -78,6 +79,7 @@ export default function App() {
             <Route path="/rotacion" element={<Rotacion />} />
             <Route path="/herramientas" element={<Herramientas />} />
             <Route path="/super-screener" element={<SuperScreener />} />
+            <Route path="/comparar" element={<Comparar />} />
             <Route path="/screeners" element={<Screeners />} />
             <Route path="/pre-post" element={<PrePostMarket />} />
             <Route path="/scanner" element={<Scanner />} />

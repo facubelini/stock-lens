@@ -17,6 +17,7 @@ const SECCIONES = [
       { to: '/medias', label: 'Medias móviles' },
       { to: '/fundamentales', label: 'Fundamentales' },
       { to: '/comparables', label: 'Comparables' },
+      { to: '/comparar', label: '⚖ Comparar tickers' },
       { to: '/historico', label: 'Histórico fundamental' },
     ],
   },

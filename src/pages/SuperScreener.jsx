@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useSuperScreener, useSuperHistorial } from '../lib/useSuperScreener'
 import { tendenciaPuntaje } from '../lib/superHistorial'
-import { PanelMercado, PanelPesos, PanelBacktest, CeldaTendencia } from '../components/superscreener/Paneles'
+import { PanelMercado, PanelPesos, PanelBacktest, CeldaTendencia, PanelEvidencia, BarraVistas } from '../components/superscreener/Paneles'
+import { useNotas } from '../lib/notas'
+import { Link } from 'react-router-dom'
 import { useClasificacion, aplicarClasificacion } from '../lib/clasificacion'
 import { usePins } from '../lib/usePins'
 import { exportarCSV } from '../lib/csv'
@@ -62,6 +64,9 @@ function BarraPuntaje({ p }) {
 export default function SuperScreener() {
   const { filas: filasBase, cargando, error: eL, mercado } = useSuperScreener()
   const historial = useSuperHistorial()
+  const { notas } = useNotas()
+  const [comparar, setComparar] = useState([]) // hasta 4 tickers para /comparar
+  const alternarComparar = (t) => setComparar((c) => (c.includes(t) ? c.filter((x) => x !== t) : c.length >= 4 ? c : [...c, t]))
   const { overrides } = useClasificacion()
   const { pins, isPinned, toggle } = usePins()
 
@@ -148,7 +153,7 @@ export default function SuperScreener() {
         <ul className="list-disc pl-4">
           {FUENTES.map((s) => (
             <li key={s.clave}>
-              <b className="text-terminal-text">{s.label}</b> — peso de fábrica {s.peso}
+              <b className="text-terminal-text">{s.label}</b> — peso de fábrica {s.peso}{s.clave === 'senales' ? ' (solo opina si hay un gatillo hoy)' : ''}
             </li>
           ))}
         </ul>
@@ -161,6 +166,28 @@ export default function SuperScreener() {
       </ComoSeCalcula>
 
       <PanelPesos />
+
+      <BarraVistas
+        filtros={{ busqueda, minAFavor, etiqueta, soloFavoritos }}
+        aplicar={(f) => {
+          setBusqueda(f.busqueda)
+          setMinAFavor(f.minAFavor)
+          setEtiqueta(f.etiqueta)
+          setSoloFavoritos(f.soloFavoritos)
+        }}
+      />
+
+      {comparar.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-terminal-accent/50 bg-terminal-accent/10 px-3 py-2 text-xs">
+          <span className="text-terminal-text">Para comparar: <b>{comparar.join(', ')}</b> ({comparar.length}/4)</span>
+          <Link to={`/comparar?t=${comparar.join(',')}`} className="rounded bg-terminal-accent px-2.5 py-1 font-semibold text-black hover:opacity-90">
+            ⚖ Comparar
+          </Link>
+          <button type="button" onClick={() => setComparar([])} className="text-terminal-dim hover:text-terminal-text">
+            ✕ limpiar
+          </button>
+        </div>
+      )}
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <input
@@ -208,6 +235,7 @@ export default function SuperScreener() {
               <thead className="sticky top-0 z-10">
                 <tr className="bg-terminal-panel2 text-left text-[11px] uppercase tracking-wide text-terminal-dim">
                   <th className="w-6 px-1 py-2.5" />
+                  <th className="w-6 px-1 py-2.5" title="Elegí hasta 4 para compararlos lado a lado">⚖</th>
                   <th className="px-2 py-2.5 font-semibold">Ticker</th>
                   <th className="px-2 py-2.5 font-semibold">Puntaje</th>
                   <th className="px-2 py-2.5 font-semibold">Veredicto</th>
@@ -234,8 +262,22 @@ export default function SuperScreener() {
                       <td className="py-1 pl-2 pr-0 text-center">
                         <BotonPin ticker={f.ticker} isPinned={isPinned} toggle={toggle} />
                       </td>
+                      <td className="px-1 py-1 text-center">
+                        <input
+                          type="checkbox"
+                          checked={comparar.includes(f.ticker)}
+                          disabled={!comparar.includes(f.ticker) && comparar.length >= 4}
+                          onChange={() => alternarComparar(f.ticker)}
+                          aria-label={`Comparar ${f.ticker}`}
+                        />
+                      </td>
                       <td className="whitespace-nowrap px-2 py-1">
                         <TickerLink ticker={f.ticker} className="font-semibold" title={f.nombre} />
+                        {notas[f.ticker] && (
+                          <span className="ml-1 cursor-help" title={notas[f.ticker].texto}>
+                            📝
+                          </span>
+                        )}
                         <div className="max-w-[170px] truncate text-[10px] text-terminal-dim">{f.nombre}</div>
                       </td>
                       <td className="px-2 py-1">
@@ -276,6 +318,8 @@ export default function SuperScreener() {
           )}
         </>
       )}
+
+      <PanelEvidencia />
 
       <PanelBacktest />
     </div>

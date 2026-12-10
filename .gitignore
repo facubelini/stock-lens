@@ -30,3 +30,7 @@ __pycache__/
 /data/*
 !/data/tickers.xlsx
 !/data/ratios_cedear_manual.json
+
+# Playwright
+test-results/
+playwright-report/

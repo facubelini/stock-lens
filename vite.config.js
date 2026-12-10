@@ -60,6 +60,8 @@ export default defineConfig(({ command, isPreview }) => ({
     // un Excel (import dinamico); no es parte de la carga inicial.
     chunkSizeWarningLimit: 550,
   },
+  // vitest corre solo los unitarios; los e2e (*.spec.js) son de Playwright.
+  test: { include: ['tests/js/**/*.test.js'] },
   server: {
     port: 5179,
     strictPort: true,

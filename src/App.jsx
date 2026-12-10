@@ -26,6 +26,7 @@ const Cartera = lazy(() => import('./pages/Cartera'))
 const Macro = lazy(() => import('./pages/Macro'))
 const Rotacion = lazy(() => import('./pages/Rotacion'))
 const Herramientas = lazy(() => import('./pages/Herramientas'))
+const SuperScreener = lazy(() => import('./pages/SuperScreener'))
 const Screeners = lazy(() => import('./pages/Screeners'))
 const PrePostMarket = lazy(() => import('./pages/PrePostMarket'))
 const Scanner = lazy(() => import('./pages/Scanner'))
@@ -76,6 +77,7 @@ export default function App() {
             <Route path="/macro" element={<Macro />} />
             <Route path="/rotacion" element={<Rotacion />} />
             <Route path="/herramientas" element={<Herramientas />} />
+            <Route path="/super-screener" element={<SuperScreener />} />
             <Route path="/screeners" element={<Screeners />} />
             <Route path="/pre-post" element={<PrePostMarket />} />
             <Route path="/scanner" element={<Scanner />} />
@@ -90,10 +92,6 @@ export default function App() {
             <Route path="/cripto/:symbol" element={<CryptoDetalle />} />
             <Route path="/cruces" element={<ScreenerCruces />} />
             <Route path="/cripto-figuras" element={<FigurasChartistasCripto />} />
-            {/* La v2 y la v3 se reemplazaron por el screener de cruces; se
-                redirige para no romper enlaces guardados. */}
-            <Route path="/cripto-v2" element={<Navigate to="/cruces" replace />} />
-            <Route path="/cripto-v3" element={<Navigate to="/cruces" replace />} />
             <Route path="/tokenizadas" element={<AccionesTokenizadas />} />
             <Route path="/tokenizadas/:symbol" element={<CryptoDetalle />} />
             <Route path="/top" element={<TopSenales />} />

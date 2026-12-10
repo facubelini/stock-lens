@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { useMeta } from '../lib/useJson'
 import { fmtFecha } from '../lib/formato'
+import { chequearFrescura } from '../lib/frescura'
 
 // Navegacion agrupada por seccion: antes eran 19 links sueltos en un
 // flex-wrap que en celular ocupaban ~465px de header sticky. En desktop
@@ -23,6 +24,7 @@ const SECCIONES = [
     id: 'screening',
     label: 'Screening',
     items: [
+      { to: '/super-screener', label: '🧬 Super Screener Consolidado' },
       { to: '/candidatos', label: '✅ Candidatos de Compra' },
       { to: '/screener', label: 'Screener técnico' },
       { to: '/scanner', label: '🔭 Scanner de setups' },
@@ -118,10 +120,17 @@ function MenuDesplegable({ seccion, abierto, onToggle, onCerrar, pathname }) {
 // de tickers sin datos, el detalle queda en el tooltip).
 function InfoActualizacion({ meta, className = '', compacto = false }) {
   const invalidos = meta?.tickers_invalidos?.length ?? 0
+  const fr = meta?.ultima_actualizacion ? chequearFrescura(meta.ultima_actualizacion) : null
+  const hace = fr?.horas != null ? (fr.horas < 1 ? 'recién' : `hace ${Math.floor(fr.horas)} h`) : null
   return (
     <div className={`group relative cursor-help text-xs text-terminal-dim ${className}`} tabIndex={0}>
       <span>{compacto ? '🕒 ' : 'Última actualización: '}</span>
       <span className="text-terminal-text">{meta ? fmtFecha(meta.ultima_actualizacion) : '—'}</span>
+      {hace && (
+        <span className={`ml-1.5 rounded px-1.5 py-0.5 font-semibold ${fr.desactualizado ? 'bg-terminal-warn/20 text-terminal-warn' : 'bg-terminal-up/15 text-terminal-up'}`}>
+          {hace}
+        </span>
+      )}
       {invalidos > 0 && (
         <span className="ml-2 text-terminal-warn">· {compacto ? `⚠ ${invalidos}` : `${invalidos} ticker(s) sin datos`}</span>
       )}
@@ -198,7 +207,7 @@ export default function Header() {
           )}
         </nav>
 
-        <InfoActualizacion meta={meta} compacto className="hidden shrink-0 whitespace-nowrap xl:block" />
+        <InfoActualizacion meta={meta} compacto className="hidden shrink-0 whitespace-nowrap md:block" />
 
         {/* Celular / tablet: hamburguesa */}
         <button

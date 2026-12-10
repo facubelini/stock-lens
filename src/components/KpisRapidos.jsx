@@ -3,7 +3,7 @@ import ComoSeCalcula, { Formula } from './ComoSeCalcula'
 // Tira de KPIs clickeables (ver src/lib/filtroGlobal.js): cada tarjeta es un
 // filtro de un click sobre la lista de tickers de ESTA página. Un segundo
 // click en la misma tarjeta (o en "Tickers activos") lo limpia.
-export default function KpisRapidos({ kpis, filtro, toggle }) {
+export default function KpisRapidos({ kpis, filtro, toggle, children }) {
   return (
     <div className="mb-3">
       <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
@@ -37,7 +37,8 @@ export default function KpisRapidos({ kpis, filtro, toggle }) {
           ✕ quitar filtro
         </button>
       )}
-      <ComoSeCalcula titulo="¿Cómo se calculan los KPIs?" className="mt-2">
+      <div className="mt-2 flex flex-wrap items-start gap-2">
+      <ComoSeCalcula compacto titulo="Cómo se calculan los KPIs" className="">
         <p>
           <b className="text-terminal-text">Tickers activos</b>: total de la lista con los filtros de
           arriba (búsqueda/país/industria) ya aplicados. <b className="text-terminal-text">Sobre EMA200</b> /{' '}
@@ -56,6 +57,8 @@ export default function KpisRapidos({ kpis, filtro, toggle }) {
           con las demás páginas ni sobrevive a la navegación.
         </p>
       </ComoSeCalcula>
+      {children}
+      </div>
     </div>
   )
 }

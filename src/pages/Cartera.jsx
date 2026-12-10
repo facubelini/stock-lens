@@ -1,3 +1,4 @@
+import { AvisoEarningsCartera } from '../components/AvisoEarnings'
 import { useMemo } from 'react'
 import { useJson } from '../lib/useJson'
 import { useDatosCombinados } from '../lib/useDatosCombinados'
@@ -365,6 +366,8 @@ export default function Cartera() {
         total={filas.length}
         mostrados={t.filtradas.length}
       />
+
+      {!cargando && !error && <AvisoEarningsCartera filas={t.filtradas} />}
 
       {/* Mientras carga (o si fallo la carga) todos los tickers parecen
           "sin datos": no se muestra el aviso hasta tener los datos reales. */}

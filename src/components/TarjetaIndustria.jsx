@@ -28,6 +28,8 @@ export default function TarjetaIndustria({
       className={`flex flex-col overflow-hidden rounded-lg border bg-terminal-panel ${
         destacada ? 'border-terminal-accent/60' : 'border-terminal-border'
       }`}
+      // Las tarjetas fuera de pantalla no se pintan (~100 tarjetas / ~8.000 nodos en la home).
+      style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 320px' }}
     >
       <div className="flex items-center justify-between gap-2 border-b border-terminal-border bg-terminal-panel2 px-3 py-2">
         <div className="truncate font-semibold text-terminal-accent">

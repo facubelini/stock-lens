@@ -7,9 +7,9 @@ import { RATIOS_VALOR } from '../lib/valuacion'
 // las mismas constantes que usa el cálculo (score.js, screenerEstilos.js,
 // valuacion.js) para que no se desincronice si se toca un peso.
 
-export function ExplicacionScore({ className }) {
+export function ExplicacionScore({ className, compacto = false }) {
   return (
-    <ComoSeCalcula titulo="¿Cómo se calcula el Score?" className={className}>
+    <ComoSeCalcula titulo={compacto ? "Cómo se calcula el Score" : "¿Cómo se calcula el Score?"} className={className} compacto={compacto}>
       <p>
         Promedio ponderado de 3 partes (cada una 0-100). Si falta una, su peso se reparte entre las
         disponibles: <Formula>score = Σ(parte × peso) / Σ(pesos disponibles)</Formula>.

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useWatchlist } from '../lib/watchlist'
 import { useClasificacion } from '../lib/clasificacion'
 import { parsearExcelTickers, descargarTickersXlsx } from '../lib/excel'
@@ -134,6 +134,22 @@ export default function WatchlistBar() {
   const [error, setError] = useState(null)
   const [nuevo, setNuevo] = useState('')
   const [mostrarConfig, setMostrarConfig] = useState(false)
+  const [menuAbierto, setMenuAbierto] = useState(false)
+  const menuRef = useRef(null)
+
+  useEffect(() => {
+    if (!menuAbierto) return undefined
+    const fuera = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuAbierto(false)
+    }
+    const esc = (e) => e.key === 'Escape' && setMenuAbierto(false)
+    document.addEventListener('mousedown', fuera)
+    document.addEventListener('keydown', esc)
+    return () => {
+      document.removeEventListener('mousedown', fuera)
+      document.removeEventListener('keydown', esc)
+    }
+  }, [menuAbierto])
   const [estadoAlta, setEstadoAlta] = useState(null) // { tipo: 'cargando'|'ok'|'error', ticker, texto }
   const [estadoBackup, setEstadoBackup] = useState(null) // { tipo: 'ok'|'error', texto }
 
@@ -200,29 +216,13 @@ export default function WatchlistBar() {
     }
   }
 
+  const itemMenu =
+    'block w-full rounded px-3 py-1.5 text-left text-xs text-terminal-dim hover:bg-terminal-panel2 hover:text-terminal-text'
+
   return (
     <div className="border-b border-terminal-border bg-terminal-panel/50">
-      <div className="flex w-full flex-wrap items-center gap-2 px-4 py-2 text-xs text-terminal-dim">
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".xlsx,.xls,.csv"
-          onChange={onFile}
-          className="hidden"
-        />
-        <button type="button" className={btn} onClick={() => inputRef.current?.click()}>
-          📄 Cargar Excel
-        </button>
-
-        <button
-          type="button"
-          className={btn}
-          onClick={() => setMostrarConfig(true)}
-          title="Configurar alta automática de tickers"
-        >
-          {getPat() ? '🔑 Auto: ON' : '🔑 Configurar auto'}
-        </button>
-
+      <div className="flex w-full flex-wrap items-center gap-2 px-4 py-1.5 text-xs text-terminal-dim">
+        <input ref={inputRef} type="file" accept=".xlsx,.xls,.csv" onChange={onFile} className="hidden" />
         <input
           ref={inputBackupRef}
           type="file"
@@ -230,22 +230,6 @@ export default function WatchlistBar() {
           onChange={onImportarConfig}
           className="hidden"
         />
-        <button
-          type="button"
-          className={btn}
-          onClick={() => exportarConfig(watchlist, overrides)}
-          title="Descarga tu lista + clasificaciones manuales en un JSON (sin el token, no incluye credenciales)"
-        >
-          ⬇ Backup config
-        </button>
-        <button
-          type="button"
-          className={btn}
-          onClick={() => inputBackupRef.current?.click()}
-          title="Restaura tu lista + clasificaciones desde un JSON exportado con Backup config"
-        >
-          ⬆ Restaurar config
-        </button>
 
         {/* Alta manual de un ticker */}
         <form onSubmit={onAgregar} className="flex items-center gap-1">
@@ -261,26 +245,73 @@ export default function WatchlistBar() {
           </button>
         </form>
 
-        {watchlist ? (
-          <>
-            <span className="text-terminal-text">
-              Mi lista: <b>{watchlist.length}</b> tickers
-            </span>
-            <button type="button" className={btn} onClick={() => descargarTickersXlsx(watchlist)}>
-              ⬇ tickers.xlsx
-            </button>
-            <button
-              type="button"
-              className="rounded border border-terminal-border px-2.5 py-1 hover:border-terminal-down hover:text-terminal-down"
-              onClick={limpiar}
-            >
-              ✕ Quitar lista
-            </button>
-          </>
-        ) : (
-          <span>
-            Cargá un Excel o agregá tickers a mano para armar <b>tu lista de seguimiento</b> — se
-            usa en <b>Mi Cartera</b>, no filtra el resto de las pestañas. Se guarda en tu navegador.
+        {watchlist && (
+          <span className="text-terminal-text">
+            Mi lista: <b>{watchlist.length}</b> tickers
+          </span>
+        )}
+
+        {/* Menú "Mi lista": todo lo que no es de uso diario */}
+        <div ref={menuRef} className="relative">
+          <button
+            type="button"
+            className={btn}
+            aria-haspopup="true"
+            aria-expanded={menuAbierto}
+            onClick={() => setMenuAbierto((v) => !v)}
+          >
+            ⚙ Mi lista y respaldo ▾
+          </button>
+          {menuAbierto && (
+            <div className="absolute left-0 top-full z-40 mt-1 w-60 rounded-lg border border-terminal-border bg-terminal-panel p-1 shadow-xl">
+              <button type="button" className={itemMenu} onClick={() => { setMenuAbierto(false); inputRef.current?.click() }}>
+                📄 Cargar Excel
+              </button>
+              <button
+                type="button"
+                className={itemMenu}
+                onClick={() => { setMenuAbierto(false); setMostrarConfig(true) }}
+                title="Configurar alta automática de tickers"
+              >
+                {getPat() ? '🔑 Alta automática: ON' : '🔑 Configurar alta automática'}
+              </button>
+              <button
+                type="button"
+                className={itemMenu}
+                onClick={() => { setMenuAbierto(false); exportarConfig(watchlist, overrides) }}
+                title="Descarga tu lista + clasificaciones manuales en un JSON (sin el token, no incluye credenciales)"
+              >
+                ⬇ Backup config
+              </button>
+              <button
+                type="button"
+                className={itemMenu}
+                onClick={() => { setMenuAbierto(false); inputBackupRef.current?.click() }}
+                title="Restaura tu lista + clasificaciones desde un JSON exportado con Backup config"
+              >
+                ⬆ Restaurar config
+              </button>
+              {watchlist && (
+                <>
+                  <button type="button" className={itemMenu} onClick={() => { setMenuAbierto(false); descargarTickersXlsx(watchlist) }}>
+                    ⬇ tickers.xlsx
+                  </button>
+                  <button
+                    type="button"
+                    className={`${itemMenu} hover:!text-terminal-down`}
+                    onClick={() => { setMenuAbierto(false); limpiar() }}
+                  >
+                    ✕ Quitar lista
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+
+        {!watchlist && (
+          <span className="hidden md:inline">
+            Armá <b>tu lista de seguimiento</b> (se usa en <b>Mi Cartera</b>, se guarda en tu navegador).
           </span>
         )}
 

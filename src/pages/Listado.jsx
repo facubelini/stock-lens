@@ -4,6 +4,8 @@ import { useTabla } from '../lib/useTabla'
 import { usePins } from '../lib/usePins'
 import { useFiltroRapido } from '../lib/filtroGlobal'
 import { calcularScore } from '../lib/score'
+import { useSuperScreener } from '../lib/useSuperScreener'
+import { Link } from 'react-router-dom'
 import { exportarCSV } from '../lib/csv'
 import { crearComparador } from '../lib/ordenar'
 import { selectCls } from '../lib/estilos'
@@ -73,7 +75,7 @@ function promediosPorIndustria(filas) {
 
 // Fila memoizada: al tipear en el buscador o cambiar el orden solo se
 // re-renderizan las filas que cambiaron.
-const FilaLista = memo(function FilaLista({ r, fijada, isPinned, toggle, industrias, sectores }) {
+const FilaLista = memo(function FilaLista({ r, sup, fijada, isPinned, toggle, industrias, sectores }) {
   return (
     <tr
       className={`border-t border-terminal-border transition-colors hover:bg-terminal-panel2/40 ${
@@ -112,6 +114,13 @@ const FilaLista = memo(function FilaLista({ r, fijada, isPinned, toggle, industr
       <td className="px-2 py-1 text-right">
         <Semaforo resultado={r._score} />
       </td>
+      <td className="px-2 py-1 text-right tabular" title={sup ? `${sup.etiqueta} · ${sup.aFavor}/${sup.opinan} fuentes a favor` : 'Cargando…'}>
+        {sup && sup.opinan >= 3 && sup.puntaje != null ? (
+          <b className={sup.puntaje >= 62 ? 'text-terminal-up' : sup.puntaje < 42 ? 'text-terminal-down' : 'text-terminal-dim'}>{Math.round(sup.puntaje)}</b>
+        ) : (
+          <span className="text-terminal-dim">—</span>
+        )}
+      </td>
     </tr>
   )
 })
@@ -121,6 +130,9 @@ const FilaLista = memo(function FilaLista({ r, fijada, isPinned, toggle, industr
 // vista ordena la lista entera en vez de solo dentro de cada grupo.
 function ListaGeneral({ filas, orden, setOrden, pins, isPinned, toggle, industrias, sectores }) {
   const [campoActual, dirActual] = orden.split('|')
+  // Super Screener sólo se carga cuando se mira esta vista (la home no baja los 6 JSON extra).
+  const { porTicker: superPorTicker } = useSuperScreener()
+  const [limite, setLimite] = useState(100)
 
   const th = (campo, label, align = 'right') => {
     const activo = campoActual === campo
@@ -152,13 +164,17 @@ function ListaGeneral({ filas, orden, setOrden, pins, isPinned, toggle, industri
             {th('var_pct', 'Var %')}
             {th('rsi', 'RSI')}
             {th('score', 'Score')}
+            <th scope="col" className="whitespace-nowrap px-2 py-2.5 text-right font-semibold" title="Puntaje consolidado de todos los screeners (0-100). Click en el ticker para ver el desglose.">
+              <Link to="/super-screener" className="hover:text-terminal-accent">Super 🧬</Link>
+            </th>
           </tr>
         </thead>
         <tbody>
-          {filas.map((r) => (
+          {filas.slice(0, limite).map((r) => (
             <FilaLista
               key={r.ticker}
               r={r}
+              sup={superPorTicker.get(r.ticker)}
               fijada={pins.has(r.ticker)}
               isPinned={isPinned}
               toggle={toggle}
@@ -168,6 +184,15 @@ function ListaGeneral({ filas, orden, setOrden, pins, isPinned, toggle, industri
           ))}
         </tbody>
       </table>
+      {filas.length > limite && (
+        <button
+          type="button"
+          onClick={() => setLimite((n) => n + 100)}
+          className="w-full border-t border-terminal-border py-2 text-sm text-terminal-dim hover:text-terminal-text"
+        >
+          Mostrar 100 más ({filas.length - limite} restantes)
+        </button>
+      )}
     </div>
   )
 }
@@ -285,9 +310,9 @@ export default function Listado() {
 
       <TiraEarnings />
 
-      <KpisRapidos kpis={kpis} filtro={filtroKpi} toggle={toggleKpi} />
-
-      <ExplicacionScore />
+      <KpisRapidos kpis={kpis} filtro={filtroKpi} toggle={toggleKpi}>
+        <ExplicacionScore compacto className="" />
+      </KpisRapidos>
 
       {promedios.length > 0 && (
         <div className="mb-5 grid grid-cols-1 gap-4 xl:grid-cols-2">

@@ -86,3 +86,28 @@ describe('earnings', () => {
     expect(textoDias(3)).toBe('en 3 días')
   })
 })
+
+import { ajusteMercado, pesosEfectivos, FUENTES } from '../../src/lib/superScreener'
+
+describe('ajusteMercado y pesos', () => {
+  it('endurece los cortes según el régimen', () => {
+    expect(ajusteMercado({ score: 70, max: 100 })).toMatchObject({ ajuste: 0, nivel: 'favorable' })
+    expect(ajusteMercado({ score: 52.6, max: 100 })).toMatchObject({ ajuste: 4, nivel: 'mixto' })
+    expect(ajusteMercado({ score: 20, max: 100 })).toMatchObject({ ajuste: 8, nivel: 'defensivo' })
+    expect(ajusteMercado(undefined).nivel).toBeNull()
+  })
+  it('el ajuste sube el corte de Compra, no el de Neutral', () => {
+    expect(etiquetaPuntaje(64, 0)).toBe('Compra')
+    expect(etiquetaPuntaje(64, 4)).toBe('Neutral')
+    expect(etiquetaPuntaje(80, 4)).toBe('Compra fuerte')
+    expect(etiquetaPuntaje(80, 8)).toBe('Compra')
+  })
+  it('pesos del usuario pisan los de fábrica y cambian el puntaje', () => {
+    const base = { listadoRows: [{ ticker: 'AAA' }], screenerRows: [screener('COMPRA')], warrenRows: [{ ticker: 'AAA', datos_suficientes: true, total_score: 10 }], rotacion: { acciones: [{ ticker: 'AAA', cuadrante: 'liderando' }] } }
+    const normal = armarSuperScreener(base)[0].puntaje
+    const sinWarren = armarSuperScreener({ ...base, pesos: { warren: 0 } })[0].puntaje
+    expect(sinWarren).toBeGreaterThan(normal)
+    expect(pesosEfectivos({ warren: 0 }).warren).toBe(0)
+    expect(pesosEfectivos({}).screener).toBe(FUENTES[0].peso)
+  })
+})

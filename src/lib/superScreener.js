@@ -26,12 +26,35 @@ export const FUENTES = [
 
 export const CORTES_SUPER = { fuerte: 75, compra: 62, neutral: 42 }
 
-export function etiquetaPuntaje(p) {
+// ajuste: puntos que se suman a los cortes de Compra / Compra fuerte (el de
+// Neutral no se toca). Lo calcula ajusteMercado() según el régimen de mercado.
+export function etiquetaPuntaje(p, ajuste = 0) {
   if (p == null) return 'Sin datos'
-  if (p >= CORTES_SUPER.fuerte) return 'Compra fuerte'
-  if (p >= CORTES_SUPER.compra) return 'Compra'
+  if (p >= CORTES_SUPER.fuerte + ajuste) return 'Compra fuerte'
+  if (p >= CORTES_SUPER.compra + ajuste) return 'Compra'
   if (p >= CORTES_SUPER.neutral) return 'Neutral'
   return 'Evitar'
+}
+
+// Contexto de mercado: el Régimen de Mercado del pipeline (mercado_macro.json
+// → regimen.score) endurece los cortes de compra cuando el mercado está débil.
+// Un "Compra" en mercado bajista vale menos que en uno alcista.
+//   ≥ 60% del máximo  favorable → sin ajuste
+//   40-59%            mixto     → +4 puntos a los cortes de Compra
+//   < 40%             defensivo → +8 puntos
+export function ajusteMercado(regimen) {
+  const max = regimen?.max || 100
+  const score = regimen?.score
+  if (score == null) return { ajuste: 0, nivel: null, score: null, max }
+  const pct = (score / max) * 100
+  if (pct >= 60) return { ajuste: 0, nivel: 'favorable', score, max }
+  if (pct >= 40) return { ajuste: 4, nivel: 'mixto', score, max }
+  return { ajuste: 8, nivel: 'defensivo', score, max }
+}
+
+// Pesos efectivos: los del usuario (si movió alguno) sobre los de fábrica.
+export function pesosEfectivos(pesos) {
+  return Object.fromEntries(FUENTES.map((f) => [f.clave, Number.isFinite(pesos?.[f.clave]) ? pesos[f.clave] : f.peso]))
 }
 
 function porTicker(arr) {
@@ -131,7 +154,10 @@ export function armarSuperScreener({
   senales = {},
   scannerRows = [],
   figuras = [],
+  pesos = null, // { clave: peso } — pisa los pesos de fábrica de FUENTES
+  ajuste = 0, // ver ajusteMercado()
 } = {}) {
+  const peso = pesosEfectivos(pesos)
   const screenerPorTicker = porTicker(screenerRows)
   const warrenPorTicker = porTicker(warrenRows)
   const rotPorTicker = porTicker(rotacion.acciones)
@@ -161,20 +187,20 @@ export function armarSuperScreener({
       score: votoScoreListado(base),
     }
     let suma = 0
-    let pesos = 0
+    let sumaPesos = 0
     let aFavor = 0
     let opinan = 0
     let enContra = 0
     for (const f of FUENTES) {
       const v = votos[f.clave]
       if (!v) continue
-      suma += f.peso * v.voto
-      pesos += f.peso
+      suma += peso[f.clave] * v.voto
+      sumaPesos += peso[f.clave]
       opinan++
       if (v.voto >= 0.5) aFavor++
       if (v.voto <= -0.5) enContra++
     }
-    const puntaje = pesos > 0 ? Math.round((50 + (50 * suma) / pesos) * 10) / 10 : null
+    const puntaje = sumaPesos > 0 ? Math.round((50 + (50 * suma) / sumaPesos) * 10) / 10 : null
     filas.push({
       ticker,
       nombre: base.nombre ?? screenerPorTicker.get(ticker)?.nombre,
@@ -185,7 +211,7 @@ export function armarSuperScreener({
       aFavor,
       enContra,
       opinan,
-      etiqueta: etiquetaPuntaje(opinan >= 3 ? puntaje : null),
+      etiqueta: etiquetaPuntaje(opinan >= 3 ? puntaje : null, ajuste),
     })
   }
   filas.sort((a, b) => (b.puntaje ?? -1) - (a.puntaje ?? -1) || b.aFavor - a.aFavor)

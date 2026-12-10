@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
-import { useSuperScreener } from '../lib/useSuperScreener'
+import { useSuperScreener, useSuperHistorial } from '../lib/useSuperScreener'
+import { tendenciaPuntaje } from '../lib/superHistorial'
+import { PanelMercado, PanelPesos, PanelBacktest, CeldaTendencia } from '../components/superscreener/Paneles'
 import { useClasificacion, aplicarClasificacion } from '../lib/clasificacion'
 import { usePins } from '../lib/usePins'
 import { exportarCSV } from '../lib/csv'
@@ -58,7 +60,8 @@ function BarraPuntaje({ p }) {
 }
 
 export default function SuperScreener() {
-  const { filas: filasBase, cargando, error: eL } = useSuperScreener()
+  const { filas: filasBase, cargando, error: eL, mercado } = useSuperScreener()
+  const historial = useSuperHistorial()
   const { overrides } = useClasificacion()
   const { pins, isPinned, toggle } = usePins()
 
@@ -87,6 +90,12 @@ export default function SuperScreener() {
     return c
   }, [filas])
 
+  const tendencias = useMemo(() => {
+    const m = new Map()
+    if (historial) for (const f of filasBase) m.set(f.ticker, tendenciaPuntaje(historial, f.ticker))
+    return m
+  }, [historial, filasBase])
+
   const colsCsv = [
     { key: 'ticker', label: 'Ticker' },
     { key: 'nombre', label: 'Empresa' },
@@ -95,6 +104,7 @@ export default function SuperScreener() {
     { key: 'aFavor', label: 'Fuentes a favor' },
     { key: 'enContra', label: 'Fuentes en contra' },
     { key: 'opinan', label: 'Fuentes con datos' },
+    { key: 'tendencia', label: 'Cambio vs 5 ruedas', valorCSV: (r) => tendencias.get(r.ticker)?.delta ?? '' },
     ...FUENTES.map((s) => ({ key: s.clave, label: s.label, valorCSV: (r) => r.votos[s.clave]?.detalle ?? '' })),
   ]
 
@@ -125,6 +135,8 @@ export default function SuperScreener() {
         ))}
       </div>
 
+      <PanelMercado mercado={mercado} />
+
       <ComoSeCalcula titulo="¿Cómo se calcula el puntaje?">
         <p>
           Cada screener vota por separado un número entre -1 y +1 (▲▲ compra fuerte, ▲ compra, ↗ cerca,
@@ -136,17 +148,19 @@ export default function SuperScreener() {
         <ul className="list-disc pl-4">
           {FUENTES.map((s) => (
             <li key={s.clave}>
-              <b className="text-terminal-text">{s.label}</b> — peso {s.peso}
+              <b className="text-terminal-text">{s.label}</b> — peso de fábrica {s.peso}
             </li>
           ))}
         </ul>
         <p>
-          Veredicto: <b>Compra fuerte</b> ≥ {CORTES_SUPER.fuerte} · <b>Compra</b> ≥ {CORTES_SUPER.compra} ·{' '}
+          Veredicto: <b>Compra fuerte</b> ≥ {CORTES_SUPER.fuerte} · <b>Compra</b> ≥ {CORTES_SUPER.compra} (los dos suben 4 u 8 puntos si el régimen de mercado es mixto o defensivo) ·{' '}
           <b>Neutral</b> ≥ {CORTES_SUPER.neutral} · <b>Evitar</b> por debajo. Hace falta que opinen al menos
           3 fuentes. "Fuentes a favor" cuenta cuántas dan ▲ o más. Pasá el mouse sobre cada celda para ver el
           dato real. Es orientativo: no es una recomendación de inversión.
         </p>
       </ComoSeCalcula>
+
+      <PanelPesos />
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <input
@@ -200,6 +214,11 @@ export default function SuperScreener() {
                   <th className="px-2 py-2.5 text-center font-semibold" title="Fuentes que dan compra / fuentes con datos">
                     A favor
                   </th>
+                  {historial && (
+                    <th className="px-2 py-2.5 text-center font-semibold" title="Cambio del puntaje vs. hace 5 ruedas y días seguidos en Compra">
+                      5 ruedas
+                    </th>
+                  )}
                   {FUENTES.map((s) => (
                     <th key={s.clave} className="px-1 py-2.5 text-center font-semibold" title={s.label}>
                       {s.label.split(' ')[0]}
@@ -232,6 +251,11 @@ export default function SuperScreener() {
                         <span className="text-terminal-dim">/{f.opinan}</span>
                         {f.enContra > 0 && <span className="ml-1 text-[10px] text-terminal-down">−{f.enContra}</span>}
                       </td>
+                      {historial && (
+                        <td className="px-2 py-1 text-center">
+                          <CeldaTendencia t={tendencias.get(f.ticker)} />
+                        </td>
+                      )}
                       {FUENTES.map((s) => (
                         <Celda key={s.clave} voto={f.votos[s.clave]} />
                       ))}
@@ -252,6 +276,8 @@ export default function SuperScreener() {
           )}
         </>
       )}
+
+      <PanelBacktest />
     </div>
   )
 }

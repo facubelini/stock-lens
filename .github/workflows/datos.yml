@@ -86,6 +86,25 @@ jobs:
         continue-on-error: true
         run: python scripts/mercado_macro.py
 
+      # Super Screener Consolidado: guarda el puntaje de hoy en el historial
+      # (data/super_historial.json) y recalcula su backtest hacia adelante
+      # (public/data/backtest_super.json). Usa la misma logica JS que el
+      # frontend (src/lib/superScreener.js), por eso necesita Node. Un fallo
+      # aca no bloquea el commit del resto de los datos.
+      - name: Setup Node (Super Screener)
+        if: ${{ !cancelled() }}
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Historial y backtest del Super Screener
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          npm ci --no-audit --no-fund
+          node scripts/super_screener_historial.mjs
+
       # Contrato de datos (forma, rangos, archivos por ticker, n_frescos vs.
       # el meta.json de HEAD): si algo no cumple, NO se commitea nada. Corre
       # aunque el paso de acciones haya abortado (ahi valida los datos

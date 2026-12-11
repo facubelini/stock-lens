@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { useMeta } from '../lib/useJson'
+import { useMeta, refrescarDatos } from '../lib/useJson'
 import { fmtFecha } from '../lib/formato'
 import { chequearFrescura } from '../lib/frescura'
 
@@ -117,6 +117,35 @@ function MenuDesplegable({ seccion, abierto, onToggle, onCerrar, pathname }) {
   )
 }
 
+// Refresco manual: vacia el cache de datos y vuelve a pedir los JSON de la
+// pantalla actual (no dispara el pipeline, solo trae lo ultimo publicado).
+function BotonRefrescar({ className = '' }) {
+  const [cargando, setCargando] = useState(false)
+  const onClick = async () => {
+    if (cargando) return
+    setCargando(true)
+    const inicio = Date.now()
+    await refrescarDatos()
+    // Minimo visible para que el usuario perciba que paso algo.
+    setTimeout(() => setCargando(false), Math.max(0, 600 - (Date.now() - inicio)))
+  }
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={cargando}
+      title="Refrescar datos (trae lo último publicado)"
+      aria-label="Refrescar datos"
+      className={`rounded border border-terminal-border px-2 py-1 text-xs text-terminal-dim hover:border-terminal-accent hover:text-terminal-text disabled:cursor-wait disabled:opacity-60 ${className}`}
+    >
+      <span aria-hidden="true" className={`inline-block ${cargando ? 'animate-spin' : ''}`}>
+        🔄
+      </span>{' '}
+      <span className="hidden xl:inline">{cargando ? 'Refrescando…' : 'Refrescar'}</span>
+    </button>
+  )
+}
+
 // compacto = version de una linea para el header de desktop (fecha + cantidad
 // de tickers sin datos, el detalle queda en el tooltip).
 function InfoActualizacion({ meta, className = '', compacto = false }) {
@@ -209,6 +238,7 @@ export default function Header() {
         </nav>
 
         <InfoActualizacion meta={meta} compacto className="hidden shrink-0 whitespace-nowrap md:block" />
+        <BotonRefrescar className="shrink-0" />
 
         {/* Celular / tablet: hamburguesa */}
         <button

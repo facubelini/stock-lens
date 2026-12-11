@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 // Hook para traer un JSON estatico desde public/data/.
 // Usa import.meta.env.BASE_URL para funcionar tanto en dev ('/') como en
@@ -13,6 +13,31 @@ import { useEffect, useState } from 'react'
 // la tarde se vuelve a pedir en vez de mostrar datos de la mañana.
 const TTL_MS = 10 * 60 * 1000
 const cache = new Map() // nombre -> { promesa, data, ts }
+
+// Refresco manual: vaciar el cache + subir la "epoca" hace que todos los hooks
+// montados vuelvan a pedir sus archivos (sin desmontar nada). Tras el primer
+// refresco los fetch revalidan contra el servidor (cache: 'no-cache') para no
+// recibir la copia que el navegador/GitHub Pages guardan hasta 10 min.
+let epoca = 0
+const oyentes = new Set()
+const suscribirEpoca = (fn) => {
+  oyentes.add(fn)
+  return () => oyentes.delete(fn)
+}
+const leerEpoca = () => epoca
+
+export function useEpocaDatos() {
+  return useSyncExternalStore(suscribirEpoca, leerEpoca)
+}
+
+// Descarta todo lo cacheado y recarga lo que esta en pantalla. Resuelve
+// cuando meta.json (fecha de la ultima corrida) ya se volvio a bajar.
+export function refrescarDatos() {
+  cache.clear()
+  epoca += 1
+  oyentes.forEach((fn) => fn())
+  return cargarJson('meta.json').catch(() => null)
+}
 
 function urlDe(nombre) {
   return `${import.meta.env.BASE_URL}data/${nombre}`
@@ -35,7 +60,7 @@ export function cargarJson(nombre) {
   const vigente = entradaVigente(nombre)
   if (vigente) return vigente.promesa
   const entrada = { promesa: null, data: undefined, ts: 0 }
-  entrada.promesa = fetch(urlDe(nombre))
+  entrada.promesa = fetch(urlDe(nombre), epoca > 0 ? { cache: 'no-cache' } : undefined)
     .then((r) => {
       // El dev server de Vite (y algunos hostings con fallback SPA) responden
       // un archivo inexistente con index.html y status 200: se trata como 404.
@@ -92,6 +117,7 @@ function estadoInicial(clave, nombres) {
 function useJsonBase(nombres) {
   const lista = nombres ? (Array.isArray(nombres) ? nombres : [nombres]) : []
   const clave = lista.join('|')
+  const epocaDatos = useEpocaDatos()
   const [estado, setEstado] = useState(() => estadoInicial(clave, lista))
   // Si cambio el nombre, el estado guardado es de otro archivo: se descarta
   // en el mismo render (sin esperar al efecto) para no mostrar datos cruzados.
@@ -114,7 +140,13 @@ function useJsonBase(nombres) {
     // pedido). No se aborta el fetch en si: esta compartido con otros
     // componentes via el cache.
     let activo = true
-    setEstado((s) => (s.clave === clave && s.cargando ? s : { clave, data: null, fuente: null, cargando: true, error: null }))
+    // Si ya hay datos de este mismo archivo (refresco manual) se mantienen
+    // en pantalla hasta que lleguen los nuevos, sin parpadeo de skeleton.
+    setEstado((s) =>
+      s.clave === clave && (s.cargando || s.data !== null)
+        ? s
+        : { clave, data: null, fuente: null, cargando: true, error: null },
+    )
     cargarPrimero(nombresEf).then(
       ({ data, fuente }) => activo && setEstado({ clave, data, fuente, cargando: false, error: null }),
       (err) => activo && setEstado({ clave, data: null, fuente: null, cargando: false, error: err.message, status: err.status }),
@@ -122,7 +154,7 @@ function useJsonBase(nombres) {
     return () => {
       activo = false
     }
-  }, [clave])
+  }, [clave, epocaDatos])
 
   return actual
 }

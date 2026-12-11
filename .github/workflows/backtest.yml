@@ -50,7 +50,7 @@ jobs:
       - name: Traer datos previos (rama datos)
         run: |
           if git fetch --depth=1 origin datos; then
-            git archive origin/datos | tar -x
+            git archive origin/datos | tar -x --exclude=data/tickers.xlsx --exclude=data/ratios_cedear_manual.json
           else
             echo "Rama 'datos' no existe todavia (primera corrida): arranca sin estado previo."
           fi

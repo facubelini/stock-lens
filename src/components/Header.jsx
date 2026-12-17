@@ -51,7 +51,15 @@ const SECCIONES = [
     ],
   },
   { id: 'cartera', to: '/cartera', label: '📋 Mi Cartera' },
-  { id: 'macro', to: '/macro', label: '🌡️ Mercado' },
+  {
+    id: 'mercado',
+    label: '🌡️ Mercado',
+    items: [
+      { to: '/macro', label: '🌡️ Régimen y sentimiento' },
+      { to: '/liquidez', label: '💧 Liquidez global' },
+      { to: '/noticias', label: '📰 Noticias de mis tickers' },
+    ],
+  },
   { id: 'herramientas', to: '/herramientas', label: '🧮 Herramientas' },
 ]
 

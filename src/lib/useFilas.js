@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useJson } from './useJson'
 import { useDatosCombinados } from './useDatosCombinados'
 import { useClasificacion, aplicarClasificacion } from './clasificacion'
+import { aplicarObjetivoEstimado, useObjetivosEstimados } from './objetivoEstimado'
 
 // Filas de un JSON del pipeline con las clasificaciones manuales ya
 // aplicadas. Acepta los dos formatos que escribe el pipeline: array plano o
@@ -9,7 +10,12 @@ import { useClasificacion, aplicarClasificacion } from './clasificacion'
 export function useFilas(nombre) {
   const { data, cargando, error } = useJson(nombre)
   const { overrides } = useClasificacion()
-  const raw = useMemo(() => (Array.isArray(data) ? data : (data?.acciones ?? [])), [data])
+  const objetivos = useObjetivosEstimados()
+  const raw = useMemo(() => {
+    const lista = Array.isArray(data) ? data : (data?.acciones ?? [])
+    // Solo fundamentales.json tiene precio objetivo.
+    return nombre === 'fundamentales.json' ? aplicarObjetivoEstimado(lista, objetivos) : lista
+  }, [data, nombre, objetivos])
   const filas = useMemo(() => aplicarClasificacion(raw, overrides), [raw, overrides])
   return { filas, data, cargando, error }
 }

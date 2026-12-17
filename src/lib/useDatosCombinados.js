@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useJson } from './useJson'
+import { aplicarObjetivoEstimado, useObjetivosEstimados } from './objetivoEstimado'
 
 // Combina listado + medias + fundamentales en un solo array por ticker.
 // Lo usa la pestaña Listado para calcular el score (que necesita métricas
@@ -9,6 +10,7 @@ export function useDatosCombinados() {
   const l = useJson('listado.json')
   const m = useJson('medias.json')
   const f = useJson('fundamentales.json')
+  const objetivos = useObjetivosEstimados()
 
   const cargando = l.cargando || m.cargando || f.cargando
   // Se juntan los errores de las tres fuentes (antes se mostraba solo el
@@ -24,8 +26,8 @@ export function useDatosCombinados() {
     for (const x of La) map.set(x.ticker, { ...x })
     for (const x of Ma) map.set(x.ticker, { ...(map.get(x.ticker) ?? {}), ...x })
     for (const x of Fa) map.set(x.ticker, { ...(map.get(x.ticker) ?? {}), ...x })
-    return [...map.values()]
-  }, [l.data, m.data, f.data])
+    return aplicarObjetivoEstimado([...map.values()], objetivos)
+  }, [l.data, m.data, f.data, objetivos])
 
   return { filas, cargando, error }
 }

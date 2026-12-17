@@ -33,6 +33,10 @@ guardar('figuras.json', { ...f, figuras: filtra(f.figuras) })
 guardar('meta.json', { ...leer('meta.json'), tickers_invalidos: [], tickers_descartados: [] })
 guardar('mercado_macro.json', leer('mercado_macro.json'))
 guardar('comparables.json', [])
+// Liquidez global y precios objetivo estimados (solo los tickers de prueba).
+guardar('liquidez_global.json', leer('liquidez_global.json'))
+const pt = leer('price_targets.json')
+guardar('price_targets.json', { ...pt, items: Object.fromEntries(Object.entries(pt.items).filter(([k]) => T.has(k))) })
 for (const n of ['backtest_score.json', 'backtest_screener.json', 'backtest_senales.json', 'senales_seguimiento.json']) {
   if (existsSync(join(src, n))) guardar(n, leer(n))
 }

@@ -11,6 +11,7 @@ import { calcularScore } from '../lib/score'
 import { calcularDescuento, evaluarCalidad, señalesTrampaValor } from '../lib/valuacion'
 import { TIMEFRAMES, prioridadScreener } from '../lib/screenerEstilos'
 import { fmtPct, fmtNum, fmtPrecio, fmtMarketCap, fmtFecha, fmtFechaCorta, estiloValor, estiloRSI } from '../lib/formato'
+import { explicarObjetivoEstimado } from '../lib/objetivoEstimado'
 import { RECOMENDACION_LABEL, renderRatio, marketCapUsd, monedaNoUsd } from '../lib/ratios'
 import Sparkline from '../components/Sparkline'
 import BotonPin from '../components/BotonPin'
@@ -603,9 +604,32 @@ export default function TickerDetalle() {
         </div>
       )}
 
-      {fila && !esFondo && (fila.recommendation_key || fila.insider || esFuturo(fila.proximo_earnings?.fecha)) && (
+      {fila && (fila.target_mean_price != null || fila.recommendation_key || fila.insider || esFuturo(fila.proximo_earnings?.fecha)) && (
         <div className="mb-5 flex flex-col gap-2 sm:flex-row">
-          {fila.recommendation_key && (
+          {fila.target_mean_price != null && (
+            <div className="flex-1 rounded-lg border border-terminal-border bg-terminal-panel px-3 py-2.5">
+              <div className="text-[10px] uppercase text-terminal-dim">
+                {fila.objetivo_estimado ? 'Precio objetivo estimado' : 'Precio objetivo (analistas)'}
+              </div>
+              <div className="font-semibold text-terminal-text">
+                {fila.objetivo_estimado && <span className="text-terminal-dim">≈ </span>}
+                {fmtPrecio(fila.target_mean_price)}
+                {fila.upside_pct != null && (
+                  <span className={`ml-2 text-sm ${fila.upside_pct >= 0 ? 'text-terminal-up' : 'text-terminal-down'}`}>
+                    {fila.upside_pct >= 0 ? '+' : ''}
+                    {fila.upside_pct.toFixed(1)}%
+                  </span>
+                )}
+                {!fila.objetivo_estimado && fila.n_analistas ? (
+                  <span className="ml-2 text-xs font-normal text-terminal-dim">{fila.n_analistas} analistas</span>
+                ) : null}
+              </div>
+              {fila.objetivo_estimado && (
+                <p className="mt-1 text-[11px] leading-snug text-terminal-dim">{explicarObjetivoEstimado(fila.objetivo_estimado)}</p>
+              )}
+            </div>
+          )}
+          {fila.recommendation_key && !esFondo && (
             <div className="flex-1 rounded-lg border border-terminal-border bg-terminal-panel px-3 py-2.5">
               <div className="text-[10px] uppercase text-terminal-dim">Consenso de analistas</div>
               <div className="font-semibold text-terminal-text">
@@ -626,7 +650,7 @@ export default function TickerDetalle() {
               </div>
             </div>
           )}
-          {fila.insider && (fila.insider.n_compras > 0 || fila.insider.n_ventas > 0) && (
+          {fila.insider && !esFondo && (fila.insider.n_compras > 0 || fila.insider.n_ventas > 0) && (
             <div className="flex-1 rounded-lg border border-terminal-border bg-terminal-panel px-3 py-2.5">
               <div className="text-[10px] uppercase text-terminal-dim">Insiders (últimos 6 meses)</div>
               <div className="flex gap-3 text-sm">

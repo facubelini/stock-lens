@@ -390,6 +390,8 @@ export default function Macro() {
   const altseason = useAltseason()
 
   const eventos = useMemo(() => calendarioEconomico(), [])
+  // Los datos viejos no traen 'fuente': eran de alternative.me.
+  const esCmc = data?.fear_greed_cripto?.fuente === 'coinmarketcap'
 
   return (
     <div>
@@ -449,13 +451,17 @@ export default function Macro() {
                 nota={`${ESCALA_FEAR_GREED} Combina 7 indicadores del mercado de EEUU (momentum del S&P 500, máximos vs. mínimos, amplitud, put/call, bonos basura, VIX y demanda de refugio). Fuente no oficial (CNN no publica una API documentada) — puede fallar temporalmente.`}
               />
               <GaugeFearGreed
-                titulo="Cripto (alternative.me)"
+                titulo={`Cripto (${esCmc ? 'CoinMarketCap' : 'alternative.me'})`}
                 valor={data?.fear_greed_cripto?.valor}
                 clasificacion={clasificacionFearGreed(
                   data?.fear_greed_cripto?.clasificacion,
                   data?.fear_greed_cripto?.valor,
                 )}
-                nota={`${ESCALA_FEAR_GREED} alternative.me lo arma con volatilidad, momentum/volumen, redes sociales, dominancia de BTC y tendencias de búsqueda. Se actualiza una vez por día.`}
+                nota={
+                  !esCmc
+                    ? `${ESCALA_FEAR_GREED} Se muestra el índice de alternative.me (volatilidad, momentum/volumen, redes, dominancia de BTC y búsquedas) porque el pipeline todavía no pudo leer el de CoinMarketCap; no es el mismo índice y los valores difieren.`
+                    : `${ESCALA_FEAR_GREED} CMC Fear and Greed Index, el de CoinMarketCap: mide el sentimiento del mercado cripto con volatilidad, momentum y volumen, dominancia de BTC y otros indicadores propios de CMC.`
+                }
               />
             </div>
           </div>

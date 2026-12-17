@@ -1,7 +1,7 @@
 """Indicadores de mercado y macro (no dependen de la lista de tickers).
 
-VIX y yield curve via yfinance, Fear & Greed cripto via alternative.me
-(API oficial y gratuita), Fear & Greed de acciones via el endpoint interno
+VIX y yield curve via yfinance, Fear & Greed cripto del CMC Fear and Greed
+Index de CoinMarketCap (alternative.me solo de respaldo), Fear & Greed de acciones via el endpoint interno
 de CNN (no oficial, sin API documentada — tolerante a fallos), e
 indicadores de EEUU (CPI/desempleo/tasa de la Fed) via el endpoint publico
 de descarga de graficos de FRED (CSV, no requiere API key).
@@ -14,6 +14,9 @@ Uso:
 """
 
 import argparse
+import json
+import os
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -69,12 +72,111 @@ def obtener_yield_curve():
         return None
 
 
+UA_NAVEGADOR = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/130.0 Safari/537.36"
+)
+CLASIFICACIONES_FG = ((20, "Extreme fear"), (40, "Fear"), (60, "Neutral"), (80, "Greed"), (101, "Extreme greed"))
+
+
+def clasificar_fear_greed(valor):
+    """Banda del indice (misma escala 0-100 de CoinMarketCap y alternative.me)."""
+    for tope, nombre in CLASIFICACIONES_FG:
+        if valor < tope:
+            return nombre
+    return CLASIFICACIONES_FG[-1][1]
+
+
+def parsear_fear_greed_cmc(html):
+    """Valor actual del CMC Fear and Greed Index a partir del HTML de
+    coinmarketcap.com/charts/fear-and-greed-index/: la pagina (Next.js) trae
+    el dato en el JSON de __NEXT_DATA__ (props.pageProps...fearGreedIndexData).
+    Devuelve {valor, clasificacion, actualizado} o None si no esta."""
+    m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
+    if not m:
+        return None
+    try:
+        datos = json.loads(m.group(1))
+    except ValueError:
+        return None
+
+    def buscar(o):
+        if isinstance(o, dict):
+            actual = o.get("fearGreedIndexData")
+            if isinstance(actual, dict) and isinstance(actual.get("currentIndex"), dict):
+                return actual["currentIndex"]
+            for v in o.values():
+                r = buscar(v)
+                if r:
+                    return r
+        elif isinstance(o, list):
+            for v in o:
+                r = buscar(v)
+                if r:
+                    return r
+        return None
+
+    cur = buscar(datos)
+    if not cur or cur.get("score") is None:
+        return None
+    valor = int(round(float(cur["score"])))
+    return {
+        "valor": valor,
+        "clasificacion": cur.get("name") or clasificar_fear_greed(valor),
+        "actualizado": cur.get("updateTime"),
+    }
+
+
+def _fear_greed_cmc_api(clave):
+    """API oficial de CoinMarketCap (opcional: necesita CMC_API_KEY, hay plan
+    gratis). Mas estable que leer la pagina."""
+    r = requests.get(
+        "https://pro-api.coinmarketcap.com/v3/fear-and-greed/latest",
+        headers={"X-CMC_PRO_API_KEY": clave, "Accept": "application/json"},
+        timeout=15,
+    )
+    r.raise_for_status()
+    d = r.json()["data"]
+    valor = int(round(float(d["value"])))
+    return {
+        "valor": valor,
+        "clasificacion": d.get("value_classification") or clasificar_fear_greed(valor),
+        "actualizado": d.get("update_time"),
+    }
+
+
 def obtener_fear_greed_cripto():
+    """Fear & Greed cripto de CoinMarketCap (el CMC Fear and Greed Index).
+    Orden: API oficial si hay CMC_API_KEY -> pagina publica de CMC ->
+    alternative.me (otro indice, otra metodologia: se marca en 'fuente' para
+    que la app no lo presente como el de CMC)."""
+    clave = os.environ.get("CMC_API_KEY")
+    if clave:
+        try:
+            return {**_fear_greed_cmc_api(clave), "fuente": "coinmarketcap"}
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        r = requests.get(
+            "https://coinmarketcap.com/charts/fear-and-greed-index/",
+            headers={"User-Agent": UA_NAVEGADOR, "Accept-Language": "en-US,en;q=0.9"},
+            timeout=20,
+        )
+        r.raise_for_status()
+        dato = parsear_fear_greed_cmc(r.text)
+        if dato:
+            return {**dato, "fuente": "coinmarketcap"}
+    except Exception:  # noqa: BLE001
+        pass
     try:
         r = requests.get("https://api.alternative.me/fng/?limit=1", timeout=10)
         r.raise_for_status()
         dato = r.json()["data"][0]
-        return {"valor": int(dato["value"]), "clasificacion": dato["value_classification"]}
+        return {
+            "valor": int(dato["value"]),
+            "clasificacion": dato["value_classification"],
+            "fuente": "alternative.me",
+        }
     except Exception:  # noqa: BLE001
         return None
 

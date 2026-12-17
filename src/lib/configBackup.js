@@ -4,7 +4,7 @@
 // archivo que se descarga y puede terminar guardado o compartido.
 const VERSION_ACTUAL = 1
 
-// extra: { notas, vistas } — campos opcionales (los backups viejos no los traen).
+// extra: { notas, vistas, noticias } — campos opcionales (los backups viejos no los traen).
 export function exportarConfig(watchlist, overrides, extra = {}) {
   const payload = {
     version: VERSION_ACTUAL,
@@ -13,6 +13,7 @@ export function exportarConfig(watchlist, overrides, extra = {}) {
     clasificacion: overrides ?? {},
     notas: extra.notas ?? {},
     vistas: extra.vistas ?? [],
+    noticias: extra.noticias ?? [],
   }
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
@@ -78,5 +79,7 @@ export function parsearConfig(texto) {
   const notas = data.notas && typeof data.notas === 'object' && !Array.isArray(data.notas) ? data.notas : {}
   const vistas = Array.isArray(data.vistas) ? data.vistas : []
 
-  return { watchlist, clasificacion, notas, vistas }
+  const noticias = Array.isArray(data.noticias) ? data.noticias.filter((x) => typeof x === 'string') : []
+
+  return { watchlist, clasificacion, notas, vistas, noticias }
 }

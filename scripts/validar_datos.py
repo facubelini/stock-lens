@@ -76,7 +76,8 @@ CAMPOS = {
 ARCHIVOS_DATOS = ["listado", "medias", "fundamentales", "screener", "scanner_setups", "comparables", "warren_score",
                   "senales", "meta"]
 ARCHIVOS_OPCIONALES = ["mercado_macro", "historico_fundamental", "fundamental", "oportunidades_historial",
-                       "backtest_screener", "backtest_score", "rotacion", "figuras", "compra_desde", "warren_score2"]
+                       "backtest_screener", "backtest_score", "rotacion", "figuras", "compra_desde", "warren_score2",
+                       "liquidez_global", "price_targets"]
 
 
 def _es_num(v):
@@ -522,6 +523,42 @@ class Validador:
         ):
             self.error("oportunidades_historial.json: se esperaba [{fecha, tickers: [...]}]")
 
+    def liquidez_global(self):
+        d = self.cargar("liquidez_global", obligatorio=False)
+        if d is None:
+            return
+        if not isinstance(d, dict) or not {"score", "regimen", "bandas", "componentes", "historial"} <= set(d):
+            self.error("liquidez_global.json: se esperaba {score, regimen, bandas, componentes, historial}")
+            return
+        self.rango("liquidez_global.json", "score", d.get("score"), 0, 100, nulo_ok=False)
+        if d["regimen"].get("clave") not in {"sequia", "ajuste", "neutral", "expansion", "inundacion"}:
+            self.error(f"liquidez_global.json regimen: valor desconocido {d['regimen']!r}")
+        hist = d["historial"]
+        if not isinstance(hist, list) or not hist:
+            self.error("liquidez_global.json historial: se esperaba una lista no vacia")
+            return
+        for i, h in enumerate(hist):
+            if not isinstance(h, dict) or not isinstance(h.get("f"), str):
+                self.error(f"liquidez_global.json historial[{i}]: se esperaba {{f, p}}")
+                return
+            self.rango(f"liquidez_global.json historial[{i}]", "p", h.get("p"), 0, 100, nulo_ok=False)
+
+    def price_targets(self):
+        d = self.cargar("price_targets", obligatorio=False)
+        if d is None:
+            return
+        items = d.get("items") if isinstance(d, dict) else None
+        if not isinstance(items, dict):
+            self.error("price_targets.json: se esperaba {actualizado, items: {TICKER: {...}}}")
+            return
+        for t, x in items.items():
+            donde = f"price_targets.json {t}"
+            if not isinstance(x, dict) or x.get("fuente") not in {"subyacente", "holdings"}:
+                self.error(f"{donde}: fuente invalida")
+                return
+            self.rango(donde, "target", x.get("target"), 0, math.inf, nulo_ok=False)
+            self.rango(donde, "upside_pct", x.get("upside_pct"), -100, 1000, nulo_ok=False)
+
     def compra_desde(self):
         d = self.cargar("compra_desde", obligatorio=False)
         if d is None:
@@ -638,6 +675,7 @@ def validar(carpeta, solo=None, meta_previo=None):
         "senales": v.senales, "figuras": v.figuras, "rotacion": v.rotacion, "meta": lambda: v.meta(meta_previo), "mercado_macro": v.mercado_macro,
         "historico_fundamental": v.historico_fundamental, "oportunidades_historial": v.oportunidades_historial,
         "compra_desde": v.compra_desde, "warren_score2": v.warren_score2, "fundamental": lambda: v.fundamental(obligatorio=bool(solo)),
+        "liquidez_global": v.liquidez_global, "price_targets": v.price_targets,
         "backtest_screener": lambda: v.backtest("backtest_screener"), "backtest_score": lambda: v.backtest("backtest_score"),
     }
     elegidos = solo or (ARCHIVOS_DATOS + ARCHIVOS_OPCIONALES)

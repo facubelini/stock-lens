@@ -81,10 +81,28 @@ jobs:
 
       # No depende de la lista de tickers: si el paso anterior aborto (rate
       # limit), igual se actualiza el macro. Un fallo aca no bloquea el commit.
+      # CMC_API_KEY es opcional: con la key el Fear & Greed cripto sale de la
+      # API oficial de CoinMarketCap; sin ella se lee de su pagina publica.
       - name: Mercado macro
         if: ${{ !cancelled() }}
         continue-on-error: true
+        env:
+          CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
         run: python scripts/mercado_macro.py
+
+      # Nivel de liquidez global (series de FRED, sin key). Un fallo aca no
+      # bloquea nada: la app sigue mostrando el ultimo archivo publicado.
+      - name: Liquidez global
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python scripts/liquidez_global.py
+
+      # Precio objetivo estimado (CEDEARs desde su subyacente, ETFs desde sus
+      # holdings) para lo que Yahoo no cubre. Parte de fundamentales.json.
+      - name: Precios objetivo estimados
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: python scripts/targets_estimados.py
 
       # Super Screener Consolidado: guarda el puntaje de hoy en el historial
       # (data/super_historial.json) y recalcula su backtest hacia adelante

@@ -24,6 +24,8 @@ const FigurasChartistasCripto = lazy(() => import('./pages/FigurasChartistasCrip
 const TopSenales = lazy(() => import('./pages/TopSenales'))
 const Cartera = lazy(() => import('./pages/Cartera'))
 const Macro = lazy(() => import('./pages/Macro'))
+const Liquidez = lazy(() => import('./pages/Liquidez'))
+const Noticias = lazy(() => import('./pages/Noticias'))
 const Rotacion = lazy(() => import('./pages/Rotacion'))
 const Herramientas = lazy(() => import('./pages/Herramientas'))
 const SuperScreener = lazy(() => import('./pages/SuperScreener'))
@@ -76,6 +78,8 @@ export default function App() {
             <Route path="/oportunidades" element={<Oportunidades />} />
             <Route path="/cartera" element={<Cartera />} />
             <Route path="/macro" element={<Macro />} />
+            <Route path="/liquidez" element={<Liquidez />} />
+            <Route path="/noticias" element={<Noticias />} />
             <Route path="/rotacion" element={<Rotacion />} />
             <Route path="/herramientas" element={<Herramientas />} />
             <Route path="/super-screener" element={<SuperScreener />} />

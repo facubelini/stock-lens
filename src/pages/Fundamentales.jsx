@@ -20,6 +20,7 @@ import EditorClasificacion from '../components/EditorClasificacion'
 import FiltrosRango, { aplicarFiltrosRango } from '../components/FiltrosRango'
 import Leyenda from '../components/Leyenda'
 import Glosario from '../components/Glosario'
+import EstimadoTag from '../components/EstimadoTag'
 import { columnaPin, columnaTicker } from '../components/columnas'
 import { TablaSkeleton, MensajeError, Vacio } from '../components/Estados'
 import { estiloValor, fmtPct } from '../lib/formato'
@@ -90,11 +91,20 @@ const columnas = [
     ),
   },
   ...RATIOS.map(colRatio),
-  colRatio({ ...RATIOS_ANALISTAS[0], label: 'Precio obj.' }),
+  {
+    ...colRatio({ ...RATIOS_ANALISTAS[0], label: 'Precio obj.' }),
+    render: (r) => {
+      const v = valorAcotado(renderRatio(RATIOS_ANALISTAS[0], r))
+      return r.objetivo_estimado ? <EstimadoTag it={r.objetivo_estimado}>{v}</EstimadoTag> : v
+    },
+  },
   {
     ...colRatio(RATIOS_ANALISTAS[1]),
     estilo: (r) => estiloValor(r.upside_pct, 25),
-    render: (r) => valorAcotado(fmtPct(r.upside_pct, { signo: true })),
+    render: (r) => {
+      const v = valorAcotado(fmtPct(r.upside_pct, { signo: true }))
+      return r.objetivo_estimado ? <EstimadoTag it={r.objetivo_estimado}>{v}</EstimadoTag> : v
+    },
   },
   {
     key: 'recommendation_key',

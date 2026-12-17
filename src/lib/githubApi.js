@@ -74,8 +74,10 @@ async function ghFetch(path, opts = {}) {
     const base = cuerpo.message || `${res.status} ${res.statusText}`
     let msg = base
     if (res.status === 401) msg = 'Token inválido o vencido. Volvé a configurarlo.'
-    else if (res.status === 403) msg = `Sin permisos suficientes (${base}). Revisá los scopes del token.`
-    else if (res.status === 404) msg = `No encontrado (${base}). Revisá owner/repo.`
+    else if (res.status === 403)
+      msg = `El token no tiene permiso para esto (${base}). Tiene que ser un fine-grained token sobre ${OWNER}/${REPO} con "Actions: Read and write" (y "Contents: Read and write" para altas/bajas).`
+    else if (res.status === 404)
+      msg = `GitHub no encontró el recurso (${base}). Si el token es nuevo, revisá que incluya el repo ${OWNER}/${REPO} y el permiso "Actions: Read and write".`
     const err = new Error(msg)
     err.status = res.status
     throw err
@@ -193,6 +195,19 @@ export async function quitarTickerRemoto(ticker) {
   const resultado = await conReintento(() => quitarDeExcel(tk))
   if (resultado.eliminado) await dispararWorkflow()
   return resultado
+}
+
+// Última corrida de "Actualizar datos" disparada a mano (workflow_dispatch) a
+// partir de un instante: { id, estado, conclusion, url } o null si todavía no
+// aparece (GitHub tarda unos segundos en crearla).
+export async function ultimaCorridaManual(desdeMs) {
+  const r = await ghFetch(
+    `/repos/${OWNER}/${REPO}/actions/workflows/${WORKFLOW}/runs?event=workflow_dispatch&per_page=5`,
+  )
+  const corrida = (r.workflow_runs ?? []).find((x) => new Date(x.created_at).getTime() >= desdeMs - 60_000)
+  return corrida
+    ? { id: corrida.id, estado: corrida.status, conclusion: corrida.conclusion, url: corrida.html_url }
+    : null
 }
 
 // Dispara "Actualizar datos" a mano (ej. botón de refresh en Screener), sin

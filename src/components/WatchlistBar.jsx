@@ -6,6 +6,7 @@ import { getPat, setPat, patRecordado, agregarTickerRemoto } from '../lib/github
 import { exportarConfig, parsearConfig } from '../lib/configBackup'
 import { useNotas } from '../lib/notas'
 import { useVistasSuper } from '../lib/vistasSuper'
+import { useTickersNoticias } from '../lib/noticiasSeguimiento'
 import { inputModalCls } from '../lib/estilos'
 import Modal from './Modal'
 
@@ -133,6 +134,7 @@ export default function WatchlistBar() {
   const { overrides, setOverride } = useClasificacion()
   const { notas, reemplazarTodas: restaurarNotas } = useNotas()
   const { vistas, reemplazarTodas: restaurarVistas } = useVistasSuper()
+  const { tickers: tickersNoticias, reemplazarTodos: restaurarNoticias } = useTickersNoticias()
   const inputRef = useRef(null)
   const inputBackupRef = useRef(null)
   const [error, setError] = useState(null)
@@ -204,11 +206,12 @@ export default function WatchlistBar() {
     if (!file) return
     try {
       const texto = await file.text()
-      const { watchlist: wl, clasificacion, notas: nt, vistas: vs } = parsearConfig(texto)
+      const { watchlist: wl, clasificacion, notas: nt, vistas: vs, noticias: ns } = parsearConfig(texto)
       if (wl) setWatchlist(wl)
       for (const [tk, campos] of Object.entries(clasificacion)) setOverride(tk, campos)
       if (Object.keys(nt).length) restaurarNotas(nt)
       if (vs.length) restaurarVistas(vs)
+      if (ns.length) restaurarNoticias(ns)
       setEstadoBackup({
         tipo: 'ok',
         texto: `Restaurado${wl ? `: ${wl.length} tickers en tu lista` : ''}${
@@ -284,7 +287,7 @@ export default function WatchlistBar() {
               <button
                 type="button"
                 className={itemMenu}
-                onClick={() => { setMenuAbierto(false); exportarConfig(watchlist, overrides, { notas, vistas }) }}
+                onClick={() => { setMenuAbierto(false); exportarConfig(watchlist, overrides, { notas, vistas, noticias: tickersNoticias }) }}
                 title="Descarga tu lista, clasificaciones, notas y vistas guardadas en un JSON (sin el token, no incluye credenciales)"
               >
                 ⬇ Backup config

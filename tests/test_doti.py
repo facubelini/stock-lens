@@ -24,6 +24,6 @@ def test_ema_ventana_anual():
     close = pd.Series(50 + np.sin(np.arange(620)/10) + np.arange(620)/20)
     for span in (150, 200):
         values = ema_year(close, span)
-        for i in (200, 248, 249, 400, 619):
-            expected = close.iloc[max(0, i-248):i+1].ewm(span=span, adjust=False).mean().iloc[-1]
+        for i in (200, 250, 251, 400, 619):
+            expected = close.iloc[max(0, i-250):i+1].ewm(span=span, adjust=False).mean().iloc[-1]
             assert np.isclose(values.iloc[i], expected, atol=1e-10, rtol=0)

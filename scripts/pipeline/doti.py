@@ -15,8 +15,8 @@ def ema_year(close, span):
     values = close.to_numpy(dtype=float)
     full = close.ewm(span=span, adjust=False).mean().to_numpy()
     end = np.arange(len(close))
-    # Las señales se evalúan con las últimas 249 ruedas (~1 año de mercado).
-    start = np.maximum(0, end - 248)
+    # Las señales se evalúan con las últimas 251 ruedas (~1 año de mercado).
+    start = np.maximum(0, end - 250)
     result = full + (values[start] - full[start]) * (1 - 2/(span+1)) ** (end-start)
     result[:span-1] = np.nan
     return pd.Series(result, index=close.index)

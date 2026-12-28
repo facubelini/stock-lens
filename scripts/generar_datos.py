@@ -123,8 +123,9 @@ def main(argv=None):
     precios_cedear = obtener_precios_cedear_combinado(cedears)
 
     # --- Una pasada por ticker (+ arrastre de los que fallan) ---
+    radar_prev = (leer_json(out / "radar.json", {}) or {}).get("inputs", {})
     ctx = {
-        "prev_radar": {s: r.get("radar") for s, r in previos["listado"].items()},
+        "prev_radar": {s: r.get("radar") for s, r in radar_prev.items()},
         "prev_fundamentales": previos["fundamentales"],
         "ratios_cedear": ratios_cedear,
         "precios_cedear": precios_cedear,
@@ -266,6 +267,7 @@ def main(argv=None):
     if out == DIR_DATOS_PUBLICOS.resolve():
         import json
         try:
+            escribir_json(out.parent.parent / ".radar-inputs", ctx.get("radar_inputs", {}))
             usd = {r["ticker"] for r in fundamentales if r.get("moneda") == "USD"}
             with (out.parent.parent / ".radar-bars").open("w", encoding="utf8") as stream:
                 for sym, hist in resueltos.values():

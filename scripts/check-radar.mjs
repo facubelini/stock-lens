@@ -41,3 +41,10 @@ test('La simulación detecta rupturas sin usar precios posteriores',()=>{
  assert.ok(sim.Completo[5]['Ruptura'].n>0)
  assert.equal(sim.Reciente[5]['Ruptura'].excess,0)
 })
+
+test('El informe separado descarta la vela parcial sin modificar el listado',()=>{
+ const row={...x,spark:[...x.spark,12]}
+ const d={listado:{acciones:[row]},inputs:{SPY:{radarCurrency:'USD',parcial:true}}}
+ assert.equal(buildRadar(d).trading[0].t.price,145)
+ assert.equal(row.spark.at(-1),12)
+})

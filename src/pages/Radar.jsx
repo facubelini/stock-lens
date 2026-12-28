@@ -64,12 +64,15 @@ function Board({mode,report}){
   const [q,setQ]=useState(''),[kind,setKind]=useState(''),[all,setAll]=useState(false),[min,setMin]=useState(0),[only,setOnly]=useState(false)
   const trade=mode==='trading'
   const a=useJson('listado.json'),b=useJson('medias.json'),c=useJson('fundamentales.json'),d=useJson(trade?null:'warren_score.json')
-  const model=useMemo(()=>buildRadar({listado:a.data,medias:b.data,fundamentales:c.data,warren_score:d.data}),[a.data,b.data,c.data,d.data])
+  const stamp=a.data?.acciones?.find(r=>r.ticker==='SPY')?.vol_fecha
+  const stale=report&&report.date!==stamp
+  const model=useMemo(()=>buildRadar({inputs:stale?null:report?.inputs,listado:a.data,medias:b.data,fundamentales:c.data,warren_score:d.data}),[stale,report,a.data,b.data,c.data,d.data])
   const [title,sub,help]=details[mode]
   const list=model[mode]
   const rows=list.filter(r=>(all||r.active)&&r.score>=min&&(!only||r.cedear)&&(!kind||r.tags?.includes(kind)||r.label===kind)&&(r.ticker+' '+r.name).toLowerCase().includes(q.trim().toLowerCase())).sort((x,y)=>y.score-x.score||x.ticker.localeCompare(y.ticker))
   if([a,b,c,d].some(x=>x.cargando)) return <p>Calculando filtros…</p>
   if([a,b,c,d].some(x=>x.error)) return <p>No se pudo leer la base. Actualizá los datos.</p>
+  if(stale) return <p>El informe de Radar y el listado corresponden a cierres diferentes. Actualizá la página después de la próxima sincronización.</p>
   return <>
     <h1>{title}</h1><p>{sub} · {model.date||'Sin fecha'} · subyacentes en USD {mode==='alpha'&&(' · '+model.regime+' · amplitud '+pct(100*model.breadth))}</p>
     <details><summary>Cómo funciona y qué significa el puntaje</summary><p>{help}</p>

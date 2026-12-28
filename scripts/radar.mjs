@@ -1,5 +1,5 @@
 import {readFileSync,writeFileSync,existsSync} from 'node:fs'
-import {join} from 'node:path'
+import {join,dirname} from 'node:path'
 import {buildRadar,technical,styles,setups} from '../src/lib/radar.mjs'
 
 const horizons=[5,10,20,60,120,252]
@@ -75,7 +75,9 @@ export function replay(bars,dates){
 
 export function publish(d,superRows,pub,state,file){
   if(!existsSync(file)) return
-  const model=buildRadar(d), date=model.date
+  const inputFile=join(dirname(file),'.radar-inputs')
+  const inputs=existsSync(inputFile)?JSON.parse(readFileSync(inputFile,'utf8')):{}
+  const model=buildRadar({...d,inputs}), date=model.date
   if(!date) return
   const bars=new Map(readFileSync(file,'utf8').trim().split('\n').map(line=>{
     const [ticker,rows]=JSON.parse(line)
@@ -104,7 +106,7 @@ export function publish(d,superRows,pub,state,file){
   // No fechar con la rueda anterior datos conocidos durante la sesión actual.
   const spy=d.listado.acciones.find(x=>x.ticker==='SPY')
   const local=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date(d.meta.ultima_actualizacion))
-  if(!spy.parcial&&local===date&&valid.size) log[date]=snapshot
+  if(!inputs.SPY?.parcial&&local===date&&valid.size) log[date]=snapshot
   const events={}, live={}
   let prev={}
   for(const day of Object.keys(log).sort()){
@@ -117,7 +119,7 @@ export function publish(d,superRows,pub,state,file){
     const start=Date.parse(date)-days*86400000
     live[days]=study(Object.fromEntries(Object.entries(events).filter(([day])=>Date.parse(day)>start)),bars,dates)
   }
-  const report={date,first:dates[0],mid:dates[Math.floor(dates.length/2)],since:Object.keys(log).sort()[0],sessions:Object.keys(log).length,
+  const report={date,inputs,first:dates[0],mid:dates[Math.floor(dates.length/2)],since:Object.keys(log).sort()[0],sessions:Object.keys(log).length,
     groups:Object.keys(snapshot),live,history:replay(bars,dates)}
   writeFileSync(logPath,JSON.stringify(log))
   writeFileSync(join(pub,'radar.json'),JSON.stringify(report))

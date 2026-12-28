@@ -39,7 +39,7 @@ const sum = parts=>parts.reduce((s,p)=>s+p[1],0)
 const points = (v,cut,w)=>finite(v)&&v>=cut?w:0
 export function buildRadar(d) {
   const ws=index(d.warren_score?.tickers), funds=index(d.fundamentales), med=index(d.medias)
-  const list=d.listado?.acciones||[], result={alpha:[],multi:[],trading:[]}
+  const list=(d.listado?.acciones||[]).map(x=>({...x,...d.inputs?.[x.ticker]})), result={alpha:[],multi:[],trading:[]}
   const spy=list.find(x=>x.ticker==='SPY'&&!x.stale)
   const market=technical(spy?.parcial?spy.spark?.slice(0,-1):spy?.spark,spy?.vol_ratio)
   const group=[]

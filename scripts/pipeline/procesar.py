@@ -147,11 +147,13 @@ def procesar_ticker(fila, sym, hist, info_datos, ctx):
         radar[key] = old if value is None else value
         radar[prior] = old if value is not None and value != old else previo.get(prior)
 
-    filas["listado"] = {
+    ctx.setdefault("radar_inputs", {})[sym] = {
         "radar": radar,
         "parcial": fin == -2,
         "radarCurrency": moneda,
         "radarFund": es_fondo,
+    }
+    filas["listado"] = {
         **base,
         "var_pct": num(var_pct, 2),
         "rsi": num(rsi, 2),

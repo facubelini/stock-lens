@@ -44,9 +44,9 @@ function Comparison({report}){
     {Object.entries({'WS2 ≥80':old?.stats.warren2_bucket?.['≥80'],'Warren ≥80':old?.stats.warren_bucket?.['≥80'],'Screener diario':simple?.stats.COMPRA}).map(([k,v])=>v?.[20]&&<tr key={k}><td>{k}</td><td>{v[20].n}</td><td>{pct(v[20].retorno_prom)}</td><td>{pct(v[20].hit_rate)}</td></tr>)}</tbody></table></div>
   </>
 }
-function CompareTable({report}){
+function CompareTable({report,only}){
   const [h,setH]=useState(20), [block,setBlock]=useState('Completo')
-  const group=report?.history?.[block]?.[h]||{}
+  const group=(only?report?.localHistory:report?.history)?.[block]?.[h]||{}
   return <details>
     <summary>Backtest comparativo · 5, 10, 20, 30 y 60 ruedas</summary>
     {!report?.latest?<p>Esperando las series diarias completas de la próxima actualización.</p>:<>
@@ -54,7 +54,7 @@ function CompareTable({report}){
         {terms.map(n=><button type="button" key={n} aria-pressed={n===h} onClick={()=>setH(n)}>{n} ruedas</button>)}
         <select aria-label="Tramo histórico" value={block} onChange={e=>setBlock(e.target.value)}>{['Completo','Inicial','Reciente'].map(s=><option key={s}>{s}</option>)}</select>
       </div>
-      <p>{block==='Reciente'?report.mid:report.first} hasta {block==='Inicial'?'antes de '+report.mid:report.date} · horizonte de {h} ruedas</p>
+      <p>{block==='Reciente'?report.mid:report.first} hasta {block==='Inicial'?'antes de '+report.mid:report.date} · horizonte de {h} ruedas · {only?"Con CEDEAR":"Todos los subyacentes"}</p>
       <Stats rows={Object.fromEntries(strategies.filter(s=>group[s]).map(s=>[s,group[s]]))}/>
       {strategies.some(k=>!group[k])&&<p>Sin casos completos · {strategies.filter(s=>!group[s]).join(', ')}</p>}
       <p>Solo se comparan fechas con datos para ambos modelos. Se cuenta el primer cierre de cada racha, se entra en la apertura siguiente y se sale al cierre del plazo. Cada coincidencia debe darse en la misma rueda. Los niveles de stop y objetivo no se ejecutan en esta prueba.</p>
@@ -86,11 +86,11 @@ function TechnicalBoard({model,report}){
     </button>)}</div>
     {!ready&&<p>Solo Trading tiene datos disponibles. Doti, Confluencia y la comparación esperan la primera actualización con históricos completos.</p>}
     {ready&&<p>{list.filter(r=>matches(r)&&r.since[idx]==='Nueva').length} nuevas · {list.filter(r=>matches(r)&&r.since[idx]==='Vigente').length} vigentes · {list.filter(r=>matches(r)&&r.since[idx]==='Sin previo').length} sin cierre previo comparable</p>}
-    <CompareTable report={report}/>
+    <CompareTable report={report} only={only}/>
     <details><summary>Cómo se calcula y qué puede diferir del correo</summary>
       <p>{details.trading[2]}</p>
       <p>Doti necesita 80 puntos. Son obligatorios el cierre sobre EMA200 (25) y SMA30 (15), RSI de Wilder 14 entre 50 y 70 (15) y MACD 12/26 sobre señal 9 (15). Suman EMA150 sobre EMA200 (15), OBV sobre EMA20 (10) y SMI 14/3/3 sobre su señal (5). Los períodos de MACD y SMI siguen la configuración de Stock Lens. Los soportes y resistencias son los extremos de 20 ruedas.</p>
-      <p>Confluencia exige ambos filtros y ordena por el menor puntaje. Nueva significa que no cumplía en el cierre anterior. Datos ajustados, al menos 200 ruedas y volumen disponible. La cobertura de subyacentes USD del proyecto, los ajustes y el proveedor pueden diferir del correo. El filtro CEDEAR usa los símbolos identificados en el proyecto.</p>
+      <p>Confluencia exige ambos filtros y ordena por el menor puntaje. Nueva significa que no cumplía en el cierre anterior. Doti usa la cotización sin ajustar por dividendos. Trading y los retornos usan precios ajustados. Se requieren al menos 200 ruedas y volumen disponible. La cobertura de subyacentes USD del proyecto, los ajustes y el proveedor pueden diferir del correo. El filtro CEDEAR usa los símbolos identificados en el proyecto.</p>
       <p>El RSI simple de Trading difiere del RSI de Wilder. Trading utiliza cierres redondeados a cuatro cifras significativas. La entrada es el cierre más 0,15 veces el cambio absoluto medio de 14 ruedas. Riesgo por unidad igual al mayor entre dos cambios medios y 1,2% del cierre. Stop a un riesgo y objetivo a dos. Niveles indicativos del subyacente en USD, sin ejecución ni precios en tiempo real.</p>
     </details>
     <div className="rd-bar">

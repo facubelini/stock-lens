@@ -276,18 +276,32 @@ def main(argv=None):
         import json
         try:
             from pipeline.doti import export_rows
+            from pipeline.descarga import descargar_historicos, _descargar_data912, URL_DATA912_CEDEARS
+            local_codes = {str(x.get("symbol") or "").strip().upper()
+                           for x in _descargar_data912(URL_DATA912_CEDEARS) if isinstance(x, dict)}
+            print(f"Radar: {len(local_codes)} especies locales del panel de CEDEARs.")
+            local_codes.update(ratios_cedear)
+            # No confundir nombres locales con símbolos estadounidenses reutilizados.
+            conflicts = set(aliases.values()) | {"SI", "GOLD"}
+
             inputs = ctx.get("radar_inputs", {})
             for sym, row in inputs.items():
                 local = aliases.get(sym, sym)
-                if local in ratios_cedear or sym in aliases:
+                if sym not in conflicts and (local in local_codes or sym in aliases):
                     row["cedear"] = local
             escribir_json(out.parent.parent / ".radar-inputs", inputs)
             usd = {r["ticker"] for r in fundamentales if r.get("moneda") == "USD"}
+            # El modelo de Doti usa cierres de cotización. Las rentabilidades y
+            # el Trading original conservan las series ajustadas del proyecto.
+            quoted = descargar_historicos(sorted(usd), auto_adjust=False, esperas=[3])
+            print(f"Radar: cierres sin ajuste de dividendos para {len(quoted)}/{len(usd)} símbolos.")
             with (out.parent.parent / ".radar-bars").open("w", encoding="utf8") as stream:
                 for sym, hist in resueltos.values():
                     if sym not in usd or not {"High", "Low", "Open", "Close", "Volume"}.issubset(hist.columns):
                         continue
-                    rows = export_rows(hist)
+                    if sym not in quoted:
+                        continue
+                    rows = export_rows(hist, quoted[sym])
                     stream.write(json.dumps([sym, rows], allow_nan=False) + "\n")
         except (OSError, ValueError, TypeError) as exc:
             print(f"Radar sin simulación histórica: {exc}")

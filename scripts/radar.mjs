@@ -45,7 +45,7 @@ export function study(events,bars,dates) {
   return table
 }
 
-export function replay(bars,dates,latest={}){
+export function replay(bars,dates,latest={},local=null){
   const events={}, periods={}
   for(const [ticker,series] of bars){
     const c=[],vol=[]
@@ -56,13 +56,15 @@ export function replay(bars,dates,latest={}){
       const v=bar[3], avg=average(vol.slice(-20))
       c.push(Number(bar[2].toPrecision(4)))
       vol.push(v)
-      const email=doti(bar[2],bar[4])
+      const quote=bar[4]?.[9]??bar[2]
+      const values=bar[4]?.slice(0,9)
+      const email=doti(quote,values)
       const t=email&&technical(c,avg&&v?Number((v/avg).toFixed(2)):null)
       if(!t){previous=null;lastPattern=null;continue}
       const label=t.score>=70?t.label:null
       const flags=[!!label,email.active,!!label&&email.active]
       if(date===dates.at(-1)){
-        latest[ticker]={close:bar[2],values:bar[4],eligible:true,previous}
+        latest[ticker]={close:quote,values,eligible:true,previous}
       }
       const record=key=>((events[date]??={})[key]??=[]).push(ticker)
       flags.forEach((on,i)=>{if(on&&!previous?.[i]) record(strategies[i])})
@@ -70,6 +72,19 @@ export function replay(bars,dates,latest={}){
       previous=flags
       lastPattern=label
     }
+  }
+  if(local){
+    const selected={}
+    for(const [date,groups] of Object.entries(events)){
+      for(const [name,tickers] of Object.entries(groups)){
+        const subset=tickers.filter(k=>local.codes.has(k))
+        if(subset.length) (selected[date]??={})[name]=subset
+      }
+    }
+    local.history={Completo:study(selected,bars,dates)}
+    const half=Math.floor(dates.length/2)
+    local.history.Inicial=study(selected,bars,dates.slice(0,half))
+    local.history.Reciente=study(selected,bars,dates.slice(half))
   }
   // Cortes cronológicos sin ajustar umbrales, salidas limitadas al final del bloque.
   for(const [i,key] of ['Inicial','Reciente'].entries()){
@@ -94,7 +109,8 @@ export function publish(d,superRows,pub,state,file){
   const read=(path,def)=>existsSync(path)?JSON.parse(readFileSync(path,'utf8')):def
   const logPath=join(state,'radar_log.json'), log=read(logPath,{})
   const latest={}
-  const history=replay(bars,dates,latest)
+  const localMarket={codes:new Set(Object.keys(inputs).filter(k=>inputs[k].cedear))}
+  const history=replay(bars,dates,latest,localMarket)
   const common=compareSignals(model.trading,latest)
   const snapshot={}
   const valid=new Set(model.trading.map(r=>r.ticker))
@@ -131,7 +147,7 @@ export function publish(d,superRows,pub,state,file){
     live[days]=study(Object.fromEntries(Object.entries(events).filter(([day])=>Date.parse(day)>start)),bars,dates)
   }
   const report={date,inputs,first:dates[0],mid:dates[Math.floor(dates.length/2)],since:Object.keys(log).sort()[0],sessions:Object.keys(log).length,
-    groups:Object.keys(snapshot),live,history,latest,coverage:common.length}
+    groups:Object.keys(snapshot),live,history,localHistory:localMarket.history,latest,coverage:common.length}
   writeFileSync(logPath,JSON.stringify(log))
   writeFileSync(join(pub,'radar.json'),JSON.stringify(report))
 }

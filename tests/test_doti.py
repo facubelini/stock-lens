@@ -10,7 +10,10 @@ def test_doti_sin_datos_futuros():
                          index=pd.date_range("2024-01-01", periods=n))
     rows = export_rows(frame)
     assert rows[198][4] is None
-    assert len(rows[199][4]) == 9
+    assert len(rows[199][4]) == 10
     assert rows[:300] == export_rows(frame.iloc[:300])
-    assert rows[-1][4][-2] == frame.Low.tail(20).min()
-    assert rows[-1][4][-1] == frame.High.tail(20).max()
+    assert rows[-1][4][-3] == frame.Low.tail(20).min()
+    assert rows[-1][4][-2] == frame.High.tail(20).max()
+    separate = export_rows(frame, frame * 2)
+    assert separate[-1][2] == frame.Close.iloc[-1]
+    assert separate[-1][4][-1] == 2 * frame.Close.iloc[-1]

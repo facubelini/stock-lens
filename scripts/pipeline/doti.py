@@ -24,11 +24,14 @@ def doti_series(bars):
     }, index=bars.index)
 
 
-def export_rows(hist):
+def export_rows(hist, quoted=None):
     bars = hist[["Open", "Close", "Volume", "High", "Low"]].dropna().sort_index()
     bars = bars[(bars.Open > 0) & (bars.Close > 0) & (bars.Volume >= 0)
                 & (bars.High >= bars.Low) & (bars.Low > 0)]
-    values = doti_series(bars).to_numpy(dtype=float)
+    quote = bars if quoted is None else quoted.reindex(bars.index)
+    features = doti_series(quote)
+    features["quote"] = quote.Close
+    values = features.to_numpy(dtype=float)
     valid = np.isfinite(values).all(axis=1)
     return [[day.strftime("%Y-%m-%d"), float(o), float(c), int(v),
              values[i].tolist() if valid[i] else None]

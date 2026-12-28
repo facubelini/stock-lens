@@ -358,3 +358,32 @@ workflow).
 ---
 
 _Datos vía yfinance. Sólo con fines informativos; no constituye recomendación de inversión._
+
+### Quant multifactor (Radar → Quant multifactor)
+
+`python scripts/quant.py` genera `public/data/quant.json` desde los datos publicados
+(`listado`, `fundamentales`, `radar`, `mensual`, `fundamental` y cache XBRL
+`data/edgar_cache`). El deploy lo calcula sin llamadas nuevas a Yahoo o EDGAR;
+el cache no entra en el artefacto público. El mapa oficial `scripts/pipeline/doti_us.json`
+define el universo: incluye filas sin score, no añade símbolos sin CEDEAR confirmado.
+
+Seis grupos (25 momentum, 20 valor, 20 calidad, 15 crecimiento, 10 riesgo,
+10 estadística). Se calcula el compuesto con pesos disponibles, cobertura mínima
+80% y al menos media cobertura por grupo. Los percentiles se comparan con el
+mismo tipo de instrumento (y, para fundamentales, industria/sector).
+El **Quant Score** es el percentil del compuesto, no una probabilidad ni un
+retorno esperado. Candidatos: percentil ≥80, cobertura ≥85%, momentum ≥60
+y exceso relativo de seis meses positivo. Los ETF se evalúan por separado
+solo con factores de mercado. Los datos SEC se evalúan con fecha de presentación
+y siete días de margen; datos de balance faltantes no se imputan.
+Las revisiones actuales de consenso son contexto, no forman parte del score
+porque el histórico de revisiones no está disponible.
+
+El backtest simula hasta diez candidatos de acciones, con señal al cierre
+de mes, entrada al cierre del mes siguiente, salida un mes después, rotación
+con costo 0,20% por lado y SPY como referencia. Usa precios ajustados mensuales;
+la prueba aplica el universo de hoy, tiene sesgo de supervivencia y no es
+una validación independiente ni reproduce la operativa diaria. Los tramos
+cronológicos y meses invertidos se muestran en la interfaz. No usa datos
+fundamentales conocidos después de la señal ni las estimaciones actuales de
+analistas para recrear el pasado. La cartera es ficticia: no se ejecutan órdenes.

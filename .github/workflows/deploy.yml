@@ -90,6 +90,18 @@ jobs:
         run: |
           git fetch --depth=1 origin datos
           git archive origin/datos public/data | tar -x
+          if git cat-file -e origin/datos:data/edgar_cache 2>/dev/null; then
+            git archive origin/datos data/edgar_cache | tar -x
+          fi
+
+      # Quant usa solamente los JSON y cache SEC ya publicados, sin red.
+      - name: Setup Python (Quant)
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Calcular ranking y backtest Quant
+        run: python scripts/quant.py
 
       - name: Setup Node
         uses: actions/setup-node@v7

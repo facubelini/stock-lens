@@ -108,6 +108,13 @@ try {
     }),
   )
   console.log(`Super Screener historial: ${fecha}, ${filas.length} tickers, ${estado.fechas.length} día(s) acumulado(s).`)
+  try {
+    const { publish } = await import('./radar.mjs')
+    publish(d, filas, pub, estadoDir, join(raiz,'.radar-bars'))
+  } catch (error) {
+    console.error('No se pudo actualizar Radar', error)
+    process.exitCode = 1
+  }
 } finally {
   await vite.close()
 }

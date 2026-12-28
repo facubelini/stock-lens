@@ -1,0 +1,32 @@
+.rd{max-width:1200px;margin:auto;font-size:14px;color:#d4dfec}
+.rd nav,.rd-bar,.rd-levels{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.rd nav{border-bottom:1px solid #26364a;gap:5px}
+.rd a,.rd-more{color:#74cef7}
+.rd nav a{padding:10px 12px;color:#a6b5c8}
+.rd nav [aria-current]{border-bottom:2px solid #48deb4;color:#48deb4}
+.rd h1,.rd h2{font-size:24px;letter-spacing:-.04em;font-weight:bold;margin-top:20px}
+.rd h2{font-size:18px}
+.rd p{margin:12px 0;color:#a5b6cb;line-height:1.65}
+.rd summary{cursor:pointer;color:#dce9f9}
+.rd-bar{margin:18px 0}
+.rd input,.rd select,.rd details{background:#101925;border:1px solid #26364a;border-radius:9px;padding:10px;max-width:100%;accent-color:#43d2aa}
+.rd details{padding:14px;margin-bottom:9px}
+.rd details[open]{border-color:#3b617a}
+.rd-card summary,.rd-inside{display:grid;align-items:center;gap:18px;grid-template-columns:1fr 100px 1.45fr 1.6fr auto}
+.rd-card small{display:block;color:#98abc3;font-size:12px}
+.rd-id{min-width:0}
+.rd-id small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.rd-id b{font-size:17px}
+.rd-levels{justify-content:space-between;font-variant-numeric:tabular-nums}
+.rd-levels span:nth-child(2),.rd-down{color:#fa9a99}
+.rd-levels span:last-child,.rd-up{color:#59ddb2}
+.rd-inside{grid-template-columns:1fr 1fr;align-items:start;padding:16px 0;margin-top:15px;border-top:1px solid #273950}
+.rd-factor,.rd-pair{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:6px 0;font-size:13px}
+.rd-factor progress{accent-color:#59ddb2;width:26%;height:8px;margin-left:auto}
+.rd-factor b{min-width:48px;text-align:right}
+.rd-scroll{overflow-x:auto}
+.rd table{font-size:13px;width:100%;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.rd td,.rd th{padding:10px;border-bottom:1px solid #26364a}
+.rd th{color:#94aac1}
+.rd td:first-child,.rd th:first-child{text-align:left}
+@media(max-width:820px){.rd-card summary{grid-template-columns:1fr auto;gap:10px}.rd-levels,.rd-card summary>span:nth-child(3){grid-column:1/-1}.rd-inside{grid-template-columns:1fr}.rd nav a{padding:8px;font-size:13px}.rd-more{font-size:12px}.rd input:not([type=checkbox]){width:100%}}

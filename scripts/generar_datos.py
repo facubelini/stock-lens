@@ -124,6 +124,7 @@ def main(argv=None):
 
     # --- Una pasada por ticker (+ arrastre de los que fallan) ---
     ctx = {
+        "prev_radar": {s: r.get("radar") for s, r in previos["listado"].items()},
         "prev_fundamentales": previos["fundamentales"],
         "ratios_cedear": ratios_cedear,
         "precios_cedear": precios_cedear,
@@ -260,6 +261,22 @@ def main(argv=None):
         "tickers_descartados": descartados,
     }
     escribir_meta(out, meta, cambios)
+
+    # Archivo transitorio del job, fuera de public/data y data. Sin otra descarga.
+    if out == DIR_DATOS_PUBLICOS.resolve():
+        import json
+        try:
+            usd = {r["ticker"] for r in fundamentales if r.get("moneda") == "USD"}
+            with (out.parent.parent / ".radar-bars").open("w", encoding="utf8") as stream:
+                for sym, hist in resueltos.values():
+                    if sym not in usd or not {"Close", "Open", "Volume"}.issubset(hist.columns):
+                        continue
+                    bars = hist[["Open", "Close", "Volume"]].dropna()
+                    rows = [[day.strftime("%Y-%m-%d"), float(o), float(c), float(v)]
+                            for day, o, c, v in bars.itertuples() if o > 0 and c > 0 and v >= 0]
+                    stream.write(json.dumps([sym, rows], allow_nan=False) + "\n")
+        except (OSError, ValueError, TypeError) as exc:
+            print(f"Radar sin simulación histórica: {exc}")
 
     print(
         f"\nListo. {n_frescos} frescos, {n_arrastrados} arrastrados, {len(invalidos)} sin datos hoy, "

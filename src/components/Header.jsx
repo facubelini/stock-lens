@@ -22,6 +22,16 @@ const SECCIONES = [
     ],
   },
   {
+    id: 'radar',
+    label: 'Radar',
+    items: [
+      { to: '/radar/alpha', label: 'Alpha Screener' },
+      { to: '/radar/trading', label: 'Trading técnico' },
+      { to: '/radar/multi', label: 'Multibagger' },
+      { to: '/radar/ranking', label: 'Efectividad' },
+    ],
+  },
+  {
     id: 'screening',
     label: 'Screening',
     items: [

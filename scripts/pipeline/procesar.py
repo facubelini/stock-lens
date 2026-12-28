@@ -133,7 +133,25 @@ def procesar_ticker(fila, sym, hist, info_datos, ctx):
     gap_pct = ((apertura_hoy / anterior) - 1) * 100 if apertura_hoy and anterior else None
 
     filas = {}
+    # Conservar el valor anterior distinto, no comparar dos lecturas del mismo dato.
+    previo = (ctx.get("prev_radar") or {}).get(sym) or {}
+    radar = {}
+    for key, field in (("growth", "revenueGrowth"), ("earnings", "earningsGrowth"),
+                       ("margin", "operatingMargins"), ("cash", "freeCashflow"),
+                       ("shares", "sharesOutstanding"), ("forward", "forwardEps")):
+        value = num(info.get(field), 6)
+        if value is not None and key in ("growth", "earnings", "margin"):
+            value = round(100 * value, 3)
+        prior = "prior" + key.capitalize()
+        old = previo.get(key)
+        radar[key] = old if value is None else value
+        radar[prior] = old if value is not None and value != old else previo.get(prior)
+
     filas["listado"] = {
+        "radar": radar,
+        "parcial": fin == -2,
+        "radarCurrency": moneda,
+        "radarFund": es_fondo,
         **base,
         "var_pct": num(var_pct, 2),
         "rsi": num(rsi, 2),

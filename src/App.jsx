@@ -9,6 +9,7 @@ import { TablaSkeleton } from './components/Estados'
 // Cada pestaña es un chunk aparte (React.lazy): el bundle inicial solo trae
 // el shell (header, barra de lista, paleta) y la pagina que se abre; el
 // resto se baja al navegar.
+const Radar = lazy(() => import('./pages/Radar'))
 const Listado = lazy(() => import('./pages/Listado'))
 const Medias = lazy(() => import('./pages/Medias'))
 const Fundamentales = lazy(() => import('./pages/Fundamentales'))
@@ -71,6 +72,10 @@ export default function App() {
       <main className="w-full flex-1 px-4 py-5">
         <Suspense fallback={<CargandoPagina />}>
           <Routes>
+            <Route path="/radar/alpha" element={<Radar mode="alpha" />} />
+            <Route path="/radar/trading" element={<Radar mode="trading" />} />
+            <Route path="/radar/multi" element={<Radar mode="multi" />} />
+            <Route path="/radar/ranking" element={<Radar mode="ranking" />} />
             <Route path="/" element={<Listado />} />
             <Route path="/medias" element={<Medias />} />
             <Route path="/fundamentales" element={<Fundamentales />} />

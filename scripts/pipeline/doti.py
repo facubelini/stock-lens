@@ -6,14 +6,30 @@ from comun import rsi_serie
 from .tecnico import _calcular_macd, _calcular_smi
 
 
+def ema_year(close, span):
+    """EMA de cada cierre reiniciada al inicio de la ventana anual.
+
+    Para E[t] = a*x[t] + (1-a)*E[t-1], cambiar la semilla de la rueda
+    inicial i de E[i] a x[i] suma (x[i]-E[i])*(1-a)**(t-i) a E[t].
+    """
+    values = close.to_numpy(dtype=float)
+    full = close.ewm(span=span, adjust=False).mean().to_numpy()
+    end = np.arange(len(close))
+    # Las señales se evalúan con las últimas 249 ruedas (~1 año de mercado).
+    start = np.maximum(0, end - 248)
+    result = full + (values[start] - full[start]) * (1 - 2/(span+1)) ** (end-start)
+    result[:span-1] = np.nan
+    return pd.Series(result, index=close.index)
+
+
 def doti_series(bars):
     close, volume = bars["Close"], bars["Volume"]
     macd, signal = _calcular_macd(close)
     smi, trigger = _calcular_smi(bars["High"], bars["Low"], close)
     obv = (np.sign(close.diff()).fillna(0) * volume).cumsum()
     return pd.DataFrame({
-        "ema200": close.ewm(span=200, adjust=False, min_periods=200).mean(),
-        "ema150": close.ewm(span=150, adjust=False).mean(),
+        "ema200": ema_year(close, 200),
+        "ema150": ema_year(close, 150),
         "sma30": close.rolling(30).mean(),
         "rsi": rsi_serie(close),
         "hist": macd - signal,

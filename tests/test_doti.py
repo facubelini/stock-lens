@@ -17,3 +17,13 @@ def test_doti_sin_datos_futuros():
     separate = export_rows(frame, frame * 2)
     assert separate[-1][2] == frame.Close.iloc[-1]
     assert separate[-1][4][-1] == 2 * frame.Close.iloc[-1]
+
+
+def test_ema_ventana_anual():
+    from pipeline.doti import ema_year
+    close = pd.Series(50 + np.sin(np.arange(620)/10) + np.arange(620)/20)
+    for span in (150, 200):
+        values = ema_year(close, span)
+        for i in (200, 248, 249, 400, 619):
+            expected = close.iloc[max(0, i-248):i+1].ewm(span=span, adjust=False).mean().iloc[-1]
+            assert np.isclose(values.iloc[i], expected, atol=1e-10, rtol=0)

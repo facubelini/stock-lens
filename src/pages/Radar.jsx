@@ -44,9 +44,9 @@ function Comparison({report}){
     {Object.entries({'WS2 ≥80':old?.stats.warren2_bucket?.['≥80'],'Warren ≥80':old?.stats.warren_bucket?.['≥80'],'Screener diario':simple?.stats.COMPRA}).map(([k,v])=>v?.[20]&&<tr key={k}><td>{k}</td><td>{v[20].n}</td><td>{pct(v[20].retorno_prom)}</td><td>{pct(v[20].hit_rate)}</td></tr>)}</tbody></table></div>
   </>
 }
-function CompareTable({report,only}){
+function CompareTable({report}){
   const [h,setH]=useState(20), [block,setBlock]=useState('Completo')
-  const group=(only?report?.localHistory:report?.history)?.[block]?.[h]||{}
+  const group=report?.history?.[block]?.[h]||{}
   return <details>
     <summary>Backtest comparativo · 5, 10, 20, 30 y 60 ruedas</summary>
     {!report?.latest?<p>Esperando las series diarias completas de la próxima actualización.</p>:<>
@@ -54,7 +54,7 @@ function CompareTable({report,only}){
         {terms.map(n=><button type="button" key={n} aria-pressed={n===h} onClick={()=>setH(n)}>{n} ruedas</button>)}
         <select aria-label="Tramo histórico" value={block} onChange={e=>setBlock(e.target.value)}>{['Completo','Inicial','Reciente'].map(s=><option key={s}>{s}</option>)}</select>
       </div>
-      <p>{block==='Reciente'?report.mid:report.first} hasta {block==='Inicial'?'antes de '+report.mid:report.date} · horizonte de {h} ruedas · {only?"Con CEDEAR":"Todos los subyacentes"}</p>
+      <p>{block==='Reciente'?report.mid:report.first} hasta {block==='Inicial'?'antes de '+report.mid:report.date} · horizonte de {h} ruedas · CEDEARs</p>
       <Stats rows={Object.fromEntries(strategies.filter(s=>group[s]).map(s=>[s,group[s]]))}/>
       {strategies.some(k=>!group[k])&&<p>Sin casos completos · {strategies.filter(s=>!group[s]).join(', ')}</p>}
       <p>Solo se comparan fechas con datos para ambos modelos. Se cuenta el primer cierre de cada racha, se entra en la apertura siguiente y se sale al cierre del plazo. Cada coincidencia debe darse en la misma rueda. Los niveles de stop y objetivo no se ejecutan en esta prueba.</p>
@@ -64,33 +64,33 @@ function CompareTable({report,only}){
 }
 
 function TechnicalBoard({model,report}){
-  const [idx,choose]=useState(0),[q,search]=useState(''),[status,setStatus]=useState(''),[only,setOnly]=useState(false)
+  const [idx,choose]=useState(0),[q,search]=useState(''),[status,setStatus]=useState('')
   const [min,setMin]=useState(0),[pattern,setPattern]=useState(''),[all,setAll]=useState(false)
   const ready=!!report?.latest
   const common=useMemo(()=>compareSignals(model.trading,report?.latest),[model,report])
   const list=ready?common:idx===0?model.trading:[]
   const passes=(r,k)=>[r.active,r.email?.active,r.both][k]
   const score=r=>idx===1?r.email.score:idx===2?Math.min(r.score,r.email.score):r.score
-  const matches=r=>!only||r.cedear
-  const sorted=list.filter(r=>matches(r)&&(all||passes(r,idx))&&score(r)>=min&&
+  const sorted=list.filter(r=>(all||passes(r,idx))&&score(r)>=min&&
     (!status||r.since?.[idx]===status)&&(!pattern||r.label===pattern)&&
     [r.name,r.ticker,r.cedear].join(' ').toUpperCase().includes(q.trim().toUpperCase()))
     .sort((a,b)=>Number(passes(b,idx))-Number(passes(a,idx))||score(b)-score(a)||a.ticker.localeCompare(b.ticker))
   return <>
     <h1>Trading técnico</h1>
-    <p>{model.date} · cierre diario en USD · {list.filter(matches).length} evaluados {ready?'en común':'disponibles'}</p>
+    <p>{model.date} · cierre diario en USD · {list.length} evaluados {ready?'en común':'disponibles'}</p>
+    {ready&&report.excluded?.length>0&&<details><summary>Cobertura · {report.coverage} de {report.universe} subyacentes</summary><p>Sin serie completa al último cierre · {report.excluded.join(', ')}</p></details>}
     <div className="rd-switch">{strategies.map((s,k)=><button key={s} type="button" aria-pressed={idx===k}
       onClick={()=>{choose(k);setPattern('');setMin(0);setStatus('');setAll(false)}}>
-      <span>{s}</span><strong>{!ready&&k?'—':(ready?common:model.trading).filter(r=>matches(r)&&passes(r,k)).length}</strong>
+      <span>{s}</span><strong>{!ready&&k?'—':(ready?common:model.trading).filter(r=>passes(r,k)).length}</strong>
       <small>{['Precio y volumen','Reglas del correo','Ambas en el mismo cierre'][k]}</small>
     </button>)}</div>
     {!ready&&<p>Solo Trading tiene datos disponibles. Doti, Confluencia y la comparación esperan la primera actualización con históricos completos.</p>}
-    {ready&&<p>{list.filter(r=>matches(r)&&r.since[idx]==='Nueva').length} nuevas · {list.filter(r=>matches(r)&&r.since[idx]==='Vigente').length} vigentes · {list.filter(r=>matches(r)&&r.since[idx]==='Sin previo').length} sin cierre previo comparable</p>}
-    <CompareTable report={report} only={only}/>
+    {ready&&<p>{list.filter(r=>r.since[idx]==='Nueva').length} nuevas · {list.filter(r=>r.since[idx]==='Vigente').length} vigentes · {list.filter(r=>r.since[idx]==='Sin previo').length} sin cierre previo comparable</p>}
+    <CompareTable report={report}/>
     <details><summary>Cómo se calcula y qué puede diferir del correo</summary>
       <p>{details.trading[2]}</p>
       <p>Doti necesita 80 puntos. Son obligatorios el cierre sobre EMA200 (25) y SMA30 (15), RSI de Wilder 14 entre 50 y 70 (15) y MACD 12/26 sobre señal 9 (15). Suman EMA150 sobre EMA200 (15), OBV sobre EMA20 (10) y SMI 14/3/3 sobre su señal (5). Los períodos de MACD y SMI siguen la configuración de Stock Lens. Los soportes y resistencias son los extremos de 20 ruedas.</p>
-      <p>Confluencia exige ambos filtros y ordena por el menor puntaje. Nueva significa que no cumplía en el cierre anterior. Doti usa la cotización sin ajustar por dividendos. Trading y los retornos usan precios ajustados. Se requieren al menos 200 ruedas y volumen disponible. La cobertura de subyacentes USD del proyecto, los ajustes y el proveedor pueden diferir del correo. El filtro CEDEAR usa los símbolos identificados en el proyecto.</p>
+      <p>Confluencia exige ambos filtros y ordena por el menor puntaje. Nueva significa que no cumplía en el cierre anterior. Doti usa la cotización sin ajustar por dividendos y hasta 249 ruedas para las EMA largas. Trading y los retornos usan precios ajustados. Se requieren al menos 200 ruedas y volumen disponible. Las tres vistas comparten el mapa BYMA del 22/12/2026 con 400 subyacentes en Estados Unidos. Las series deben estar completas y actualizadas.</p>
       <p>El RSI simple de Trading difiere del RSI de Wilder. Trading utiliza cierres redondeados a cuatro cifras significativas. La entrada es el cierre más 0,15 veces el cambio absoluto medio de 14 ruedas. Riesgo por unidad igual al mayor entre dos cambios medios y 1,2% del cierre. Stop a un riesgo y objetivo a dos. Niveles indicativos del subyacente en USD, sin ejecución ni precios en tiempo real.</p>
     </details>
     <div className="rd-bar">
@@ -98,7 +98,7 @@ function TechnicalBoard({model,report}){
       {ready&&<select aria-label="Antigüedad" value={status} onChange={e=>setStatus(e.target.value)}><option value="">Cualquier antigüedad</option><option>Nueva</option><option>Vigente</option><option>Sin previo</option></select>}
       {idx!==1&&<select aria-label="Estrategia" value={pattern} onChange={e=>setPattern(e.target.value)}><option value="">Todos los patrones</option>{setups.map(k=><option key={k}>{k}</option>)}</select>}
       <select aria-label="Puntaje mínimo" value={min} onChange={e=>setMin(+e.target.value)}>{[0,70,80,90,100].map(n=><option value={n} key={n}>Score ≥ {n}</option>)}</select>
-      <label><input type="checkbox" checked={only} onChange={e=>setOnly(e.target.checked)}/> Con CEDEAR</label>
+
       <label><input type="checkbox" checked={all} onChange={e=>setAll(e.target.checked)}/> Incluir descartados</label>
     </div>
     <p>{sorted.length} resultados · {strategies[idx]} · abrí cada fila para comparar los dos puntajes</p>
@@ -106,7 +106,7 @@ function TechnicalBoard({model,report}){
     {sorted.map(r=>{
       const e=r.email, t=r.t, ok=passes(r,idx)
       return <details key={r.ticker} className="rd-card">
-        <summary><span className="rd-id"><b>{r.ticker}</b><small>{r.name}</small></span>
+        <summary><span className="rd-id"><b>{r.ticker}{r.cedear&&r.cedear!==r.ticker?(" · "+r.cedear+" AR"):""}</b><small>{r.name}</small></span>
           <span><b className={ok?'rd-up':''}>{idx===2?r.score+' / '+e.score:score(r)+'/100'}</b><small>{idx===2?'Trading / Doti':strategies[idx]}</small></span>
           <span>{r.since?.[idx]|| (ok?'Cumple':'Descartada')} · {idx===1?(ok?(e.score>=90?'Fuerte':'Técnica'):'Sin señal'):r.label}
             <small>USD {money(e?.close??t.price)} · RSI {num(idx===1?e.rsi:t.rsi,1)} · Vol. {num(t.volume)}×</small></span>

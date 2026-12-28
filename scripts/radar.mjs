@@ -45,7 +45,7 @@ export function study(events,bars,dates) {
   return table
 }
 
-export function replay(bars,dates,latest={},local=null){
+export function replay(bars,dates,latest={}){
   const events={}, periods={}
   for(const [ticker,series] of bars){
     const c=[],vol=[]
@@ -73,19 +73,6 @@ export function replay(bars,dates,latest={},local=null){
       lastPattern=label
     }
   }
-  if(local){
-    const selected={}
-    for(const [date,groups] of Object.entries(events)){
-      for(const [name,tickers] of Object.entries(groups)){
-        const subset=tickers.filter(k=>local.codes.has(k))
-        if(subset.length) (selected[date]??={})[name]=subset
-      }
-    }
-    local.history={Completo:study(selected,bars,dates)}
-    const half=Math.floor(dates.length/2)
-    local.history.Inicial=study(selected,bars,dates.slice(0,half))
-    local.history.Reciente=study(selected,bars,dates.slice(half))
-  }
   // Cortes cronológicos sin ajustar umbrales, salidas limitadas al final del bloque.
   for(const [i,key] of ['Inicial','Reciente'].entries()){
     const half=Math.floor(dates.length/2)
@@ -109,9 +96,11 @@ export function publish(d,superRows,pub,state,file){
   const read=(path,def)=>existsSync(path)?JSON.parse(readFileSync(path,'utf8')):def
   const logPath=join(state,'radar_log.json'), log=read(logPath,{})
   const latest={}
-  const localMarket={codes:new Set(Object.keys(inputs).filter(k=>inputs[k].cedear))}
-  const history=replay(bars,dates,latest,localMarket)
+  const symbols=JSON.parse(readFileSync(new URL('./pipeline/doti_us.json',import.meta.url),'utf8'))
+  const history=replay(bars,dates,latest)
   const common=compareSignals(model.trading,latest)
+  const available=new Set(common.map(r=>r.ticker))
+  const excluded=Object.keys(symbols).filter(k=>!available.has(k)).map(k=>symbols[k])
   const snapshot={}
   const valid=new Set(model.trading.map(r=>r.ticker))
   const add=(key,rows)=>{snapshot[key]=rows.filter(x=>valid.has(x.ticker)).map(x=>x.ticker)}
@@ -147,7 +136,7 @@ export function publish(d,superRows,pub,state,file){
     live[days]=study(Object.fromEntries(Object.entries(events).filter(([day])=>Date.parse(day)>start)),bars,dates)
   }
   const report={date,inputs,first:dates[0],mid:dates[Math.floor(dates.length/2)],since:Object.keys(log).sort()[0],sessions:Object.keys(log).length,
-    groups:Object.keys(snapshot),live,history,localHistory:localMarket.history,latest,coverage:common.length}
+    groups:Object.keys(snapshot),live,history,universe:Object.keys(symbols).length,excluded,latest,coverage:common.length}
   writeFileSync(logPath,JSON.stringify(log))
   writeFileSync(join(pub,'radar.json'),JSON.stringify(report))
 }

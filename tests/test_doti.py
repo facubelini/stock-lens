@@ -1,0 +1,16 @@
+import numpy as np
+import pandas as pd
+from pipeline.doti import export_rows
+
+
+def test_doti_sin_datos_futuros():
+    n = 360
+    c = 100 + np.arange(n) / 10 + np.sin(np.arange(n))
+    frame = pd.DataFrame(dict(Open=c, Close=c, High=c+1, Low=c-1, Volume=np.arange(n)+10),
+                         index=pd.date_range("2024-01-01", periods=n))
+    rows = export_rows(frame)
+    assert rows[198][4] is None
+    assert len(rows[199][4]) == 9
+    assert rows[:300] == export_rows(frame.iloc[:300])
+    assert rows[-1][4][-2] == frame.Low.tail(20).min()
+    assert rows[-1][4][-1] == frame.High.tail(20).max()

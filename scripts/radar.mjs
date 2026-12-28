@@ -1,8 +1,8 @@
 import {readFileSync,writeFileSync,existsSync} from 'node:fs'
 import {join,dirname} from 'node:path'
-import {buildRadar,technical,styles,setups} from '../src/lib/radar.mjs'
+import {buildRadar,technical,styles,setups,doti,strategies,compareSignals,terms} from '../src/lib/radar.mjs'
 
-const horizons=[5,10,20,60,120,252]
+const horizons=[...terms,120,252]
 const average=a=>a.reduce((s,v)=>s+v,0)/a.length
 function stats(list){
   const r=list.map(x=>x[0]).sort((a,b)=>a-b), n=r.length
@@ -45,24 +45,30 @@ export function study(events,bars,dates) {
   return table
 }
 
-export function replay(bars,dates){
+export function replay(bars,dates,latest={}){
   const events={}, periods={}
   for(const [ticker,series] of bars){
     const c=[],vol=[]
-    let previous=''
+    let previous=null, lastPattern=null
     for(const date of dates){
       const bar=series.get(date)
-      if(!bar) continue
+      if(!bar){previous=null;lastPattern=null;continue}
       const v=bar[3], avg=average(vol.slice(-20))
       c.push(Number(bar[2].toPrecision(4)))
       vol.push(v)
-      const t=technical(c,avg&&v?Number((v/avg).toFixed(2)):null)
-      const label=t?.score>=70?t.label:null
-      if(label&&label!==previous){
-        const row=events[date]??={}
-        for(const key of ['Trading técnico',label]) (row[key]??=[]).push(ticker)
+      const email=doti(bar[2],bar[4])
+      const t=email&&technical(c,avg&&v?Number((v/avg).toFixed(2)):null)
+      if(!t){previous=null;lastPattern=null;continue}
+      const label=t.score>=70?t.label:null
+      const flags=[!!label,email.active,!!label&&email.active]
+      if(date===dates.at(-1)){
+        latest[ticker]={close:bar[2],values:bar[4],eligible:true,previous}
       }
-      previous=label
+      const record=key=>((events[date]??={})[key]??=[]).push(ticker)
+      flags.forEach((on,i)=>{if(on&&!previous?.[i]) record(strategies[i])})
+      if(label&&label!==lastPattern) record(label)
+      previous=flags
+      lastPattern=label
     }
   }
   // Cortes cronológicos sin ajustar umbrales, salidas limitadas al final del bloque.
@@ -87,14 +93,19 @@ export function publish(d,superRows,pub,state,file){
   const dates=[...bars.get('SPY').keys()].sort()
   const read=(path,def)=>existsSync(path)?JSON.parse(readFileSync(path,'utf8')):def
   const logPath=join(state,'radar_log.json'), log=read(logPath,{})
+  const latest={}
+  const history=replay(bars,dates,latest)
+  const common=compareSignals(model.trading,latest)
   const snapshot={}
   const valid=new Set(model.trading.map(r=>r.ticker))
   const add=(key,rows)=>{snapshot[key]=rows.filter(x=>valid.has(x.ticker)).map(x=>x.ticker)}
   const active=a=>a.filter(x=>x.active)
-  add('Trading técnico',active(model.trading))
+  add(strategies[0],active(common))
+  add(strategies[1],common.filter(r=>r.email.active))
+  add(strategies[2],common.filter(r=>r.both))
   add('Alpha',active(model.alpha))
   add('Multibagger',active(model.multi))
-  for(const s of setups) add(s,active(model.trading).filter(x=>x.label===s))
+  for(const s of setups) add(s,active(common).filter(x=>x.label===s))
   for(const s of styles) add(s,active(model.alpha).filter(x=>x.tags.includes(s)))
   add('Super ≥62',superRows.filter(x=>x.etiqueta.startsWith('Compra')))
   add('Scanner diario',d.scanner_setups.filter(x=>x.corto?.status==='SETUP_LONG'))
@@ -120,7 +131,7 @@ export function publish(d,superRows,pub,state,file){
     live[days]=study(Object.fromEntries(Object.entries(events).filter(([day])=>Date.parse(day)>start)),bars,dates)
   }
   const report={date,inputs,first:dates[0],mid:dates[Math.floor(dates.length/2)],since:Object.keys(log).sort()[0],sessions:Object.keys(log).length,
-    groups:Object.keys(snapshot),live,history:replay(bars,dates)}
+    groups:Object.keys(snapshot),live,history,latest,coverage:common.length}
   writeFileSync(logPath,JSON.stringify(log))
   writeFileSync(join(pub,'radar.json'),JSON.stringify(report))
 }

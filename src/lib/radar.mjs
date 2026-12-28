@@ -50,7 +50,7 @@ export function buildRadar(d) {
     if(x.parcial) c?.pop()
     const t=technical(c,x.vol_ratio)
     if(!t) continue
-    const base={ticker:x.ticker,name:x.nombre,date:x.vol_fecha,cedear:m?.cedear_ticker,t}
+    const base={ticker:x.ticker,name:x.nombre,date:x.vol_fecha,cedear:x.cedear||m?.cedear_ticker,t}
     result.trading.push({...base,label:t.label||'Sin patrón',score:t.score,parts:t.parts,active:!!t.label&&t.score>=70})
     group.push({x,f,t,base})
   }
@@ -97,4 +97,37 @@ export function buildRadar(d) {
       label:f.eps>0?'Rentable':finite(f.eps)?'Emergente':'Sin EPS',active:g>=20&&sum(multi)>=65})
   }
   return {...result,regime,breadth,date:spy?.vol_fecha}
+}
+
+export const strategies=['Trading técnico','Doti Screener','Confluencia técnica']
+export const terms=[5,10,20,30,60]
+export function doti(close,values){
+  if(!finite(close)||close<=0||!Array.isArray(values)||values.length!==9||!values.every(finite)) return null
+  const [ema200,ema150,sma30,rsi,hist,obv,smi,support,resistance]=values
+  const rules=[
+    ['Cierre > EMA200',close>ema200,25,true],
+    ['EMA150 > EMA200',ema150>ema200,15,false],
+    ['Cierre > SMA30',close>sma30,15,true],
+    ['RSI14 entre 50 y 70',rsi>=50&&rsi<=70,15,true],
+    ['MACD > señal',hist>0,15,true],
+    ['OBV > EMA20',obv>0,10,false],
+    ['SMI > señal',smi>0,5,false],
+  ]
+  const parts=rules.map(([name,ok,w,required])=>[name+(required?' *':''),ok?w:0,w])
+  const score=sum(parts), missing=rules.filter(([,ok,,required])=>required&&!ok).map(([name])=>name)
+  const active=score>=80&&!missing.length
+  return {score,parts,active,missing,close,ema200,ema150,sma30,rsi,hist,obv,smi,support,resistance}
+}
+
+// Misma intersección por cierre para las tres vistas, incluso con descartados.
+export function compareSignals(rows,latest){
+  return rows.flatMap(row=>{
+    const signal=latest?.[row.ticker]
+    const email=doti(signal?.close,signal?.values)
+    if(!email||!signal.eligible) return []
+    const both=row.active&&email.active
+    const fresh=signal.previous
+    return [{...row,email,both,since:[row.active,email.active,both].map((v,i)=>
+      !v?'Descartada':!fresh?'Sin previo':fresh[i]?'Vigente':'Nueva')}]
+  })
 }

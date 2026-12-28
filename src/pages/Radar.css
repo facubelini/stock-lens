@@ -30,3 +30,11 @@
 .rd th{color:#94aac1}
 .rd td:first-child,.rd th:first-child{text-align:left}
 @media(max-width:820px){.rd-card summary{grid-template-columns:1fr auto;gap:10px}.rd-levels,.rd-card summary>span:nth-child(3){grid-column:1/-1}.rd-inside{grid-template-columns:1fr}.rd nav a{padding:8px;font-size:13px}.rd-more{font-size:12px}.rd input:not([type=checkbox]){width:100%}}
+.rd-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.rd-switch button,.rd-bar button{background:#101925;border:1px solid #324357;border-radius:10px;padding:12px 16px;text-align:left}
+.rd-switch button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px}
+.rd-switch strong{font-size:22px}
+.rd-switch small{grid-column:1/-1;color:#adc0d5}
+.rd button[aria-pressed=true]{color:#6df2c6;background:#0c2b2b;border-color:#36b998}
+.rd button:hover{border-color:#74cef7}
+@media(max-width:700px){.rd-switch button{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:9px;font-size:12px}.rd-switch small{display:none}.rd-switch{gap:5px}}

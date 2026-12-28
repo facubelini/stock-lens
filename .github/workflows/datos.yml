@@ -6,6 +6,10 @@ name: Actualizar datos
 # El deploy se encadena solo: ver deploy.yml (trigger workflow_run).
 
 on:
+  # Regenerar la comparación cuando cambia el cálculo de indicadores.
+  push:
+    branches: [main]
+    paths: ['scripts/pipeline/doti.py']
   # Disparo manual desde la pestania Actions.
   workflow_dispatch:
 
@@ -121,6 +125,7 @@ jobs:
         continue-on-error: true
         run: |
           npm ci --no-audit --no-fund
+          node --test scripts/check-radar.mjs
           node scripts/super_screener_historial.mjs
 
       # Contrato de datos (forma, rangos, archivos por ticker, n_frescos vs.
@@ -143,7 +148,7 @@ jobs:
       # Si faltan los secrets no hace nada (exit 0): no requiere que esten
       # configurados para que el resto del workflow siga funcionando.
       - name: Alertas
-        if: ${{ !cancelled() && steps.validar.outcome == 'success' }}
+        if: ${{ !cancelled() && github.event_name != 'push' && steps.validar.outcome == 'success' }}
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

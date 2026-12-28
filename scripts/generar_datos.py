@@ -112,6 +112,14 @@ def main(argv=None):
 
     # --- Descargas ---
     ratios_cedear = cargar_ratios_cedear()
+    # Especies de BYMA cuyo símbolo estadounidense difiere del local.
+    # No reemplazar TEN por TS en la planilla del usuario.
+    aliases = {"TS": "TEN", "TX": "TXR", "BRK-B": "BRKB"}
+    if out == DIR_DATOS_PUBLICOS.resolve() and not args.tickers and not args.limite:
+        for symbol in aliases:
+            if symbol not in set(tickers["Ticker"]):
+                tickers.loc[len(tickers)] = {
+                    "Ticker": symbol, "Industria": "", "Nombre": "", "Pais": ""}
     print("Descargando historicos (en lote)...")
     t0 = time.monotonic()
     resueltos = resolver_universo(list(tickers["Ticker"]), simbolo_previo)
@@ -267,15 +275,19 @@ def main(argv=None):
     if out == DIR_DATOS_PUBLICOS.resolve():
         import json
         try:
-            escribir_json(out.parent.parent / ".radar-inputs", ctx.get("radar_inputs", {}))
+            from pipeline.doti import export_rows
+            inputs = ctx.get("radar_inputs", {})
+            for sym, row in inputs.items():
+                local = aliases.get(sym, sym)
+                if local in ratios_cedear or sym in aliases:
+                    row["cedear"] = local
+            escribir_json(out.parent.parent / ".radar-inputs", inputs)
             usd = {r["ticker"] for r in fundamentales if r.get("moneda") == "USD"}
             with (out.parent.parent / ".radar-bars").open("w", encoding="utf8") as stream:
                 for sym, hist in resueltos.values():
-                    if sym not in usd or not {"Close", "Open", "Volume"}.issubset(hist.columns):
+                    if sym not in usd or not {"High", "Low", "Open", "Close", "Volume"}.issubset(hist.columns):
                         continue
-                    bars = hist[["Open", "Close", "Volume"]].dropna()
-                    rows = [[day.strftime("%Y-%m-%d"), float(o), float(c), float(v)]
-                            for day, o, c, v in bars.itertuples() if o > 0 and c > 0 and v >= 0]
+                    rows = export_rows(hist)
                     stream.write(json.dumps([sym, rows], allow_nan=False) + "\n")
         except (OSError, ValueError, TypeError) as exc:
             print(f"Radar sin simulación histórica: {exc}")

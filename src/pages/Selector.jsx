@@ -23,6 +23,7 @@ function Asset({r,riskBudget}){
         <p>Fibonacci del rango de 126 cierres, {fmt(r.plan.structure.range.low)}–{fmt(r.plan.structure.range.high)} USD (no swing OHLC identificado): {r.plan.structure.levels.map(v=>fmt(v.level,1)+'%: '+fmt(v.price)).join(' · ')}.</p>
       </details>}
       {r.plan&&<p>{r.plan.basis} El riesgo real puede superar el nivel de invalidación por gaps, costos y cambios de divisa.</p>}
+      {r.type==='Acción/ADR'&&<><h3>Perspectivas y eventos (consenso, no guidance)</h3><p>EPS futuro estimado {fmt(r.outlook.epsForward)} · revisión {fmt(r.outlook.revision)}% · upside de consenso {fmt(r.outlook.upside)}% ({fmt(r.outlook.analysts,0)} analistas) · próximo balance {r.earnings||'N/D'} · dato de {r.outlook.sourceDate?.slice(0,10)||'N/D'}.</p></>}
       <h3>CEDEAR local (último dato disponible)</h3><p>Ratio {local(r.local.ratio)} · Precio ARS {local(r.local.price)} · Volumen {local(r.local.volume)} · CCL implícito {local(r.local.ccl)} · Fuente {r.local.source||'N/D'}.</p>
       {riskBudget>0&&r.plan&&r.plan.entry>r.plan.stop&&<p>Con US$ {fmt(riskBudget)} de pérdida máxima teórica: {r.local.ratio>0?Math.floor(riskBudget*r.local.ratio/(r.plan.entry-r.plan.stop))+' CEDEARs teóricos (confirmar ratio)':'equivalente a '+fmt(riskBudget/(r.plan.entry-r.plan.stop),3)+' acciones; falta ratio local'}. No incluye comisiones, spread, gaps ni CCL. Verificá capital disponible y liquidez.</p>}
       <h3>Antes de operar: verificaciones pendientes</h3><ul>{r.notes.map(n=><li key={n}>{n}</li>)}</ul>

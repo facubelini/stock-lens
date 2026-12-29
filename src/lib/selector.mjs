@@ -113,7 +113,8 @@ export function runSelector(d, options={}){
     const pending=stages.some(s=>s.state==='pendiente'), failed=stages.some(s=>s.state==='no pasa')
     const passed=!pending&&!failed
     const blockers=stages.filter(s=>['no pasa','pendiente'].includes(s.state)).length
-    return {ticker:x.ticker,cedear:x.cedear,name:x.name,type:x.type,sector:x.sector,quant:x.score,trading:tr?.score??null,doti:e?.score??null,stages,passed,pending,failed,blockers,plan,local,notes,earnings:earning??null}
+    const outlook={epsForward:x.context?.eps_forward??null,revision:x.context?.revision_eps??null,upside:f?.upside_pct??null,analysts:f?.n_analistas??null,sourceDate:x.context?.source_date??null}
+    return {ticker:x.ticker,cedear:x.cedear,name:x.name,type:x.type,sector:x.sector,outlook,quant:x.score,trading:tr?.score??null,doti:e?.score??null,stages,passed,pending,failed,blockers,plan,local,notes,earnings:earning??null}
   })
   const sortScore=r=>o.mode==='swing'?Math.min(r.trading??0,r.doti??0):(r.quant??0)
   rows.sort((a,b)=>Number(b.passed)-Number(a.passed)||Number(a.failed)-Number(b.failed)||sortScore(b)-sortScore(a)||(b.plan?.rr??0)-(a.plan?.rr??0)||a.ticker.localeCompare(b.ticker))

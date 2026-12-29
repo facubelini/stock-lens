@@ -387,3 +387,23 @@ una validación independiente ni reproduce la operativa diaria. Los tramos
 cronológicos y meses invertidos se muestran en la interfaz. No usa datos
 fundamentales conocidos después de la señal ni las estimaciones actuales de
 analistas para recrear el pasado. La cartera es ficticia: no se ejecutan órdenes.
+
+### Selector integral (Radar → Selector integral)
+
+Ejecutá el análisis para inversión, swing o ETF. La app recarga los JSON
+publicados y ejecuta, en navegador, el motor existente de Radar y los filtros
+Quant. No consume APIs nuevas ni coloca órdenes. Muestra un embudo acumulativo
+y motivos independientes por activo (pasa, falla, pendiente, no aplica),
+incluyendo una lista de seguimiento de los más cercanos si ningún activo pasa.
+Se requieren cierres coincidentes; no se sustituye el corte real de las series
+por la fecha de publicación. Mercado defensivo eleva mínimos. Para inversión,
+los factores Quant de valor/calidad/crecimiento y métricas fundamentales
+deben superar los cortes documentados en la pantalla, y se exige confluencia
+técnica para definir timing; para swing, Quant y fundamentos son opcionales;
+para ETF, los ratios corporativos no aplican. Se exige volumen y tendencia, y
+beneficio/riesgo calculado contra una resistencia histórica verificable (no
+el objetivo de 2R generado por el motor Trading). Si faltan datos no se
+declara aprobación. Los niveles son aproximados en USD; guidance oficial,
+gráfico semanal, noticias, spread, liquidez, ratio/CCL actuales y cartera
+siguen siendo controles del inversor. No existe backtest específico del embudo
+compuesto.

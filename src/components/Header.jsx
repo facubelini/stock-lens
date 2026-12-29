@@ -27,6 +27,7 @@ const SECCIONES = [
     items: [
       { to: '/radar/alpha', label: 'Alpha Screener' },
       { to: '/radar/quant', label: 'Quant multifactor' },
+      { to: '/radar/selector', label: 'Selector integral' },
       { to: '/radar/trading', label: 'Trading técnico' },
       { to: '/radar/multi', label: 'Multibagger' },
       { to: '/radar/ranking', label: 'Efectividad' },

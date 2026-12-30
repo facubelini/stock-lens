@@ -66,15 +66,25 @@ function CompareTable({report}){
 function TechnicalBoard({model,report}){
   const [idx,choose]=useState(0),[q,search]=useState(''),[status,setStatus]=useState('')
   const [min,setMin]=useState(0),[pattern,setPattern]=useState(''),[all,setAll]=useState(false)
+  const [order,setOrder]=useState('score')
   const ready=!!report?.latest
   const common=useMemo(()=>compareSignals(model.trading,report?.latest),[model,report])
   const list=ready?common:idx===0?model.trading:[]
   const passes=(r,k)=>[r.active,r.email?.active,r.both][k]
   const score=r=>idx===1?r.email.score:idx===2?Math.min(r.score,r.email.score):r.score
+  const rsi=r=>idx===1?r.email.rsi:r.t.rsi
+  const compare=(a,b)=>{
+    if(order!=='score'){
+      const x=rsi(a), y=rsi(b)
+      if(Number.isFinite(x)!==Number.isFinite(y)) return Number.isFinite(x)?-1:1
+      if(Number.isFinite(x)&&x!==y) return order==='rsiAsc'?x-y:y-x
+    }
+    return Number(passes(b,idx))-Number(passes(a,idx))||score(b)-score(a)||a.ticker.localeCompare(b.ticker)
+  }
   const sorted=list.filter(r=>(all||passes(r,idx))&&score(r)>=min&&
     (!status||r.since?.[idx]===status)&&(!pattern||r.label===pattern)&&
     [r.name,r.ticker,r.cedear].join(' ').toUpperCase().includes(q.trim().toUpperCase()))
-    .sort((a,b)=>Number(passes(b,idx))-Number(passes(a,idx))||score(b)-score(a)||a.ticker.localeCompare(b.ticker))
+    .sort(compare)
   return <>
     <h1>Trading técnico</h1>
     <p>{model.date} · cierre diario en USD · {list.length} evaluados {ready?'en común':'disponibles'}</p>
@@ -97,6 +107,11 @@ function TechnicalBoard({model,report}){
       <input aria-label="Buscar ticker" placeholder="Ticker o empresa" value={q} onChange={e=>search(e.target.value)}/>
       {ready&&<select aria-label="Antigüedad" value={status} onChange={e=>setStatus(e.target.value)}><option value="">Cualquier antigüedad</option><option>Nueva</option><option>Vigente</option><option>Sin previo</option></select>}
       {idx!==1&&<select aria-label="Estrategia" value={pattern} onChange={e=>setPattern(e.target.value)}><option value="">Todos los patrones</option>{setups.map(k=><option key={k}>{k}</option>)}</select>}
+      <select aria-label="Ordenar por" value={order} onChange={e=>setOrder(e.target.value)}>
+        <option value="score">Ordenar por puntaje</option>
+        <option value="rsiAsc">RSI de menor a mayor</option>
+        <option value="rsiDesc">RSI de mayor a menor</option>
+      </select>
       <select aria-label="Puntaje mínimo" value={min} onChange={e=>setMin(+e.target.value)}>{[0,70,80,90,100].map(n=><option value={n} key={n}>Score ≥ {n}</option>)}</select>
 
       <label><input type="checkbox" checked={all} onChange={e=>setAll(e.target.checked)}/> Incluir descartados</label>
@@ -109,7 +124,7 @@ function TechnicalBoard({model,report}){
         <summary><span className="rd-id"><b>{r.ticker}{r.cedear&&r.cedear!==r.ticker?(" · "+r.cedear+" AR"):""}</b><small>{r.name}</small></span>
           <span><b className={ok?'rd-up':''}>{idx===2?r.score+' / '+e.score:score(r)+'/100'}</b><small>{idx===2?'Trading / Doti':strategies[idx]}</small></span>
           <span>{r.since?.[idx]|| (ok?'Cumple':'Descartada')} · {idx===1?(ok?(e.score>=90?'Fuerte':'Técnica'):'Sin señal'):r.label}
-            <small>USD {money(e?.close??t.price)} · RSI {num(idx===1?e.rsi:t.rsi,1)} · Vol. {num(t.volume)}×</small></span>
+            <small>USD {money(e?.close??t.price)} · RSI {num(rsi(r),1)} · Vol. {num(t.volume)}×</small></span>
           <span className="rd-levels">{(idx===1?[['Soporte',e.support],['Resistencia',e.resistance]]:[['Entrada',t.entry],['Stop',t.stop],['Objetivo',t.target]]).map(([k,v])=><span key={k}><small>{k}</small>{ok||idx===1?money(v):'—'}</span>)}</span>
           <span className="rd-more">Comparar ▾</span>
         </summary>
